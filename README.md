@@ -50,25 +50,47 @@ npm run dev
 ```
 Buka **`http://localhost:5173`**.
 
-### Opsi B — Full-Stack dengan Backend Hono + PostgreSQL (Supabase / Neon)
-1. Salin `backend/.env.example` menjadi `backend/.env` lalu isi `DATABASE_URL` dengan PostgreSQL Connection String (misal URI Transaction Pooler port `6543` dari Supabase / Neon).
-2. Jalankan migrasi skema, seed 12 Unit, dan nyalakan server API:
+### Opsi B — Full-Stack dengan Backend Hono + Supabase (Tanpa Ribet Cari Password DB!)
+Backend mendukung **dua mode koneksi otomatis**:
+1. **Mode Supabase REST (`SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY`) — Paling Mudah untuk Serverless Vercel!**
+2. **Mode Drizzle Direct Postgres (`DATABASE_URL`)**
+
+#### Langkah 3 Menit Setup Supabase via SQL Editor:
+1. Buka **Supabase Dashboard** → menu **SQL Editor** → klik **New query**.
+2. Buka file **[`backend/supabase/setup_and_seed.sql`](./backend/supabase/setup_and_seed.sql)**, *copy-paste* seluruh isinya ke SQL Editor, lalu klik **Run**.
+   *(Otomatis membuat 5 tabel, index, policy RLS, dan mengisi penuh **12 Unit · 46 Lesson · 301 Soal**!)*
+3. Buat file `backend/.env` (tidak akan ter-commit ke Git karena sudah diblokir `.gitignore`) lalu masukkan URL dan Publishable Key kamu:
+   ```env
+   SUPABASE_URL="https://xxxx.supabase.co"
+   SUPABASE_PUBLISHABLE_KEY="sb_publishable_xxxx"
+   CORS_ORIGINS="http://localhost:5173"
+   APP_TZ="Asia/Jakarta"
+   ```
+   *(Catatan: nama variabel `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` juga langsung dikenali otomatis oleh backend!)*
+4. Jalankan backend & hubungkan frontend:
    ```bash
    cd backend
-   npm install
-   npm run db:push
-   npm run db:seed
    npm run dev
    ```
-3. Salin `frontend/.env.example` menjadi `frontend/.env` dan isi `VITE_API_URL="http://localhost:3001"`.
+   Lalu buat `frontend/.env` berisi:
+   ```env
+   VITE_API_URL="http://localhost:3001"
+   ```
 
 ---
 
 ## ☁️ Panduan Deploy Terpisah ke Vercel
 
 1. **Deploy Backend (`backend/`):**
-   - Buat proyek baru di Vercel → atur **Root Directory** ke `backend`.
-   - Set Environment Variables: `DATABASE_URL`, `CORS_ORIGINS` (domain Vercel frontend), dan `APP_TZ=Asia/Jakarta`.
+   - Buat proyek baru di Vercel dari repo GitHub ini → atur **Root Directory** ke `backend`.
+   - Masukkan **Environment Variables** di Vercel Backend:
+     - `SUPABASE_URL` = URL proyek Supabase kamu
+     - `SUPABASE_PUBLISHABLE_KEY` = Publishable / Anon key Supabase kamu
+     - `CORS_ORIGINS` = URL domain Vercel Frontend kamu (mis. `https://tagalindual.vercel.app`)
+     - `APP_TZ` = `Asia/Jakarta`
+   - Klik **Deploy**, lalu cek `https://<domain-backend-kamu>.vercel.app/api/health` (akan menampilkan `"dbMode": "supabase"`).
 2. **Deploy Frontend (`frontend/`):**
    - Buat proyek kedua di Vercel → atur **Root Directory** ke `frontend`.
-   - Set Environment Variable `VITE_API_URL` ke URL backend Vercel (atau biarkan kosong bila ingin berjalan mandiri dengan `localStorage` + serverless `/api/tts` bawaan `frontend/api/tts.ts`).
+   - Masukkan **Environment Variable**:
+     - `VITE_API_URL` = `https://<domain-backend-kamu>.vercel.app` (tanpa garis miring di akhir).
+   - Klik **Deploy** — aplikasi langsung live dengan database Supabase + fallback pintar `localStorage`!

@@ -4,6 +4,7 @@ import { curriculumRoutes } from './routes/curriculum';
 import { lessonRoutes } from './routes/lesson';
 import { userRoutes } from './routes/user';
 import { ttsRoutes } from './routes/tts';
+import { repository } from './db/repository';
 
 export const app = new Hono();
 
@@ -44,7 +45,13 @@ app.get('/', (c) =>
   }),
 );
 
-app.get('/api/health', (c) => c.json({ ok: true, timestamp: new Date().toISOString() }));
+app.get('/api/health', (c) =>
+  c.json({
+    ok: true,
+    dbMode: repository.getMode(),
+    timestamp: new Date().toISOString(),
+  }),
+);
 
 app.route('/api', curriculumRoutes);
 app.route('/api', lessonRoutes);

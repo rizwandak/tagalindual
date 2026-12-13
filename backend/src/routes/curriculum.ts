@@ -1,30 +1,32 @@
 import { Hono } from 'hono';
-import { asc, eq } from 'drizzle-orm';
-import { getDb } from '../db/client';
-import { lessons, questions, units, userProgress } from '../db/schema';
+import { repository } from '../db/repository';
 import { CURRICULUM_UNITS } from '../data/curriculum';
 import type { CurriculumUnitSummary, LessonStatus } from '../data/types';
-import { ensureUser, resolveUserId } from '../lib/user';
+import { resolveUserId } from '../lib/user';
 
 export const curriculumRoutes = new Hono();
 
 curriculumRoutes.get('/curriculum', async (c) => {
   const userId = resolveUserId(c);
-  const db = getDb();
-  await ensureUser(db, userId);
+  await repository.ensureUser(userId);
 
-  const [dbUnits, dbLessons, dbQuestions, progressRows] = await Promise.all([
-    db.select().from(units).orderBy(asc(units.order)),
-    db.select().from(lessons).orderBy(asc(lessons.order)),
-    db.select({ id: questions.id, lessonId: questions.lessonId }).from(questions),
-    db.select().from(userProgress).where(eq(userProgress.userId, userId)),
-  ]);
+  const {
+    units: dbUnits,
+    lessons: dbLessons,
+    questionLessonIds,
+    progress: progressRows,
+  } = await repository.getCurriculumData(userId);
 
   const progressMap = new Map(progressRows.map((p) => [p.lessonId, p]));
 
-  // Jika DB belum di-seed, otomatis gunakan kurikulum statis tetapi tetap pakai progres user dari DB
+  const questionCountMap = new Map<string, number>();
+  for (const lid of questionLessonIds) {
+    questionCountMap.set(lid, (questionCountMap.get(lid) ?? 0) + 1);
+  }
+
+  // Jika DB belum di-seed lengkap, otomatis gabungkan kurikulum statis + progres user dari DB
   const sourceUnits =
-    dbUnits.length > 0
+    dbUnits.length >= CURRICULUM_UNITS.length
       ? dbUnits.map((u) => {
           const unitLessons = dbLessons
             .filter((l) => l.unitId === u.id)
@@ -33,7 +35,7 @@ curriculumRoutes.get('/curriculum', async (c) => {
             ...u,
             lessons: unitLessons.map((l) => ({
               ...l,
-              questionCount: dbQuestions.filter((q) => q.lessonId === l.id).length,
+              questionCount: questionCountMap.get(l.id) ?? 0,
             })),
           };
         })
@@ -60,7 +62,7 @@ curriculumRoutes.get('/curriculum', async (c) => {
     CURRICULUM_UNITS.flatMap((u) => u.lessons.map((l) => [l.id, l.kind])),
   );
 
-  // Hitung status dengan aturan Mastery 100%: unit berikutnya terkunci bila unit sebelumnya belum 100% semua
+  // Aturan Mastery 100%: unit berikutnya terkunci bila unit sebelumnya belum 100% semua
   let allPreviousUnitsMastered = true;
   let blockingUnitTitle: string | null = null;
 
