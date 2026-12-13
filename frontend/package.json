@@ -33,13 +33,13 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@types/canvas-confetti": "^1.9.0",
-    "@types/node": "^26.6.12",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "msedge-tts": "^2.1.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2",
+    "typescript": "^5.8.3",
     "vite": "^8.4.2"
   }
 }
