@@ -4,7 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl font-heading font-bold transition-all select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0038A8] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex max-w-full items-center justify-center gap-2 text-center leading-snug rounded-2xl font-heading font-bold transition-all select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0038A8] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
@@ -22,10 +22,10 @@ const buttonVariants = cva(
           'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 border-2 border-transparent',
       },
       size: {
-        default: 'min-h-[50px] px-6 py-2.5 text-base',
-        sm: 'min-h-[42px] px-4 py-2 text-sm rounded-xl',
-        lg: 'min-h-[56px] px-8 py-3 text-lg',
-        icon: 'min-h-[48px] min-w-[48px] p-2.5',
+        default: 'min-h-[48px] px-4 py-2.5 text-sm sm:min-h-[50px] sm:px-6 sm:text-base',
+        sm: 'min-h-[40px] px-3.5 py-2 text-xs sm:min-h-[42px] sm:px-4 sm:text-sm rounded-xl',
+        lg: 'min-h-[52px] px-5 py-3 text-base sm:min-h-[56px] sm:px-8 sm:text-lg',
+        icon: 'min-h-[44px] min-w-[44px] sm:min-h-[48px] sm:min-w-[48px] p-2.5 shrink-0',
       },
     },
     defaultVariants: {

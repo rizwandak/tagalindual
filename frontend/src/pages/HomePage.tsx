@@ -147,7 +147,7 @@ function LessonNode({
         </Link>
       )}
 
-      <div className="mt-3 max-w-[240px] sm:max-w-[270px] px-2">
+      <div className="mt-4 max-w-[230px] sm:max-w-[270px] px-2">
         {isReview && (
           <span className="mb-1 inline-block rounded-full border border-[#D97706]/40 bg-[#FFFBEB] px-2.5 py-0.5 font-heading text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
             Evaluasi Rekap · Wajib 100%
@@ -399,15 +399,15 @@ export function HomePage() {
                         className="w-full sm:w-auto shrink-0 text-slate-900"
                       >
                         <Link to="/guidebook/$unitId" params={{ unitId: unit.id }}>
-                          <BookOpen className="h-5 w-5 text-[#0038A8]" />
-                          Buku Panduan ({unit.guidebook.vocabulary.length} Kata)
+                          <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-[#0038A8]" />
+                          <span>Buku Panduan ({unit.guidebook.vocabulary.length})</span>
                         </Link>
                       </Button>
                     </div>
                   </div>
 
                   {/* Winding Nodes */}
-                  <div className="relative flex flex-col items-center gap-9 pt-10 pb-4">
+                  <div className="relative flex flex-col items-center gap-12 pt-11 pb-5">
                     {unit.lessons.map((lesson, idx) => (
                       <LessonNode key={lesson.id} lesson={lesson} index={idx} />
                     ))}

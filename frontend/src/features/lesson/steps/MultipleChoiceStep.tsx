@@ -74,10 +74,10 @@ export function MultipleChoiceStep({
                 disabled && 'cursor-default',
               )}
             >
-              <div className="flex items-center gap-3.5">
+              <div className="flex min-w-0 items-start sm:items-center gap-3">
                 <span
                   className={cn(
-                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 font-heading text-sm font-extrabold',
+                    'flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl border-2 font-heading text-xs sm:text-sm font-extrabold mt-0.5 sm:mt-0',
                     isSelected
                       ? 'border-[#0038A8] bg-[#0038A8] text-white'
                       : 'border-[#E2E8F0] bg-[#F8FAFC] text-slate-500',
@@ -85,10 +85,14 @@ export function MultipleChoiceStep({
                 >
                   {badgeLetter}
                 </span>
-                <div>
-                  <p className="font-heading text-base font-bold sm:text-lg">{opt.label}</p>
+                <div className="min-w-0">
+                  <p className="font-heading text-sm sm:text-base font-bold leading-snug break-words">
+                    {opt.label}
+                  </p>
                   {opt.sublabel && (
-                    <p className="text-xs font-medium text-slate-500">{opt.sublabel}</p>
+                    <p className="mt-0.5 text-xs font-medium text-slate-500 leading-snug break-words">
+                      {opt.sublabel}
+                    </p>
                   )}
                 </div>
               </div>

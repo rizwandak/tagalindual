@@ -1,7 +1,19 @@
 import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Download, Flame, Gem, Heart, PlusCircle, Sun, UserRound, Volume2 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  BookOpen,
+  Download,
+  Flame,
+  Gem,
+  Heart,
+  Menu,
+  RefreshCw,
+  Sun,
+  UserRound,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { useRefillHeartsMutation, useUserStatsQuery } from '@/api/queries';
 import { getStoredLearnerName } from '@/api/local';
 import { playClickSfx } from '@/audio/sfx';
@@ -12,6 +24,7 @@ import {
   type FilipinoVoiceGender,
 } from '@/audio/speech';
 import { usePwaInstall } from '@/lib/pwa';
+import { Button } from '@/components/ui/button';
 
 export function TopBar() {
   const navigate = useNavigate();
@@ -19,6 +32,7 @@ export function TopBar() {
   const refillMutation = useRefillHeartsMutation();
   const { canInstall, promptInstall } = usePwaInstall();
 
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [voiceGender, setVoiceGender] = useState<FilipinoVoiceGender>(() =>
     getPreferredVoiceGender(),
   );
@@ -29,8 +43,7 @@ export function TopBar() {
   const hearts = stats?.hearts ?? 5;
   const maxHearts = stats?.maxHearts ?? 5;
 
-  const toggleVoice = () => {
-    const next: FilipinoVoiceGender = voiceGender === 'female' ? 'male' : 'female';
+  const selectVoice = (next: FilipinoVoiceGender) => {
     setPreferredVoiceGender(next);
     setVoiceGender(next);
     playClickSfx();
@@ -38,128 +51,295 @@ export function TopBar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-[#E2E8F0] bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
-        {/* Brand Logo: Tagalindual */}
-        <Link
-          to="/"
-          onClick={() => playClickSfx()}
-          className="group flex items-center gap-2 sm:gap-2.5 focus:outline-none shrink-0"
-        >
-          <motion.div
-            whileHover={{ rotate: [0, -8, 8, 0] }}
-            transition={{ duration: 0.45 }}
-            className="relative flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl border-2 border-[#002B80] border-b-4 bg-[#0038A8] text-[#FCD116] shadow-sm"
+    <>
+      <header className="sticky top-0 z-40 border-b-2 border-[#E2E8F0] bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
+          {/* Kiri: Brand Logo */}
+          <Link
+            to="/"
+            onClick={() => playClickSfx()}
+            className="group flex min-w-0 items-center gap-2 focus:outline-none"
           >
-            <Sun className="h-5 w-5 sm:h-6 sm:w-6 fill-[#FCD116]" />
-            <span
-              className="absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#CE1126]"
-              aria-hidden
-            />
-          </motion.div>
-          <div className="flex flex-col">
-            <span className="font-heading text-base font-extrabold tracking-tight text-[#0038A8] sm:text-xl leading-none">
-              Tagalin<span className="text-[#CE1126]">dual</span>
-            </span>
-            <span className="hidden text-[11px] font-semibold text-slate-500 md:inline mt-0.5">
-              Kumusta, {learnerName}!
-            </span>
-          </div>
-        </Link>
+            <motion.div
+              whileHover={{ rotate: [0, -8, 8, 0] }}
+              transition={{ duration: 0.45 }}
+              className="relative flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#002B80] border-b-4 bg-[#0038A8] text-[#FCD116] shadow-xs"
+            >
+              <Sun className="h-5 w-5 sm:h-6 sm:w-6 fill-[#FCD116]" />
+              <span
+                className="absolute -bottom-1 -right-1 h-3 w-3 sm:h-3.5 sm:w-3.5 rounded-full border-2 border-white bg-[#CE1126]"
+                aria-hidden
+              />
+            </motion.div>
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate font-heading text-base font-extrabold tracking-tight text-[#0038A8] sm:text-xl leading-none">
+                Tagalin<span className="text-[#CE1126]">dual</span>
+              </span>
+              <span className="hidden text-[11px] font-semibold text-slate-500 sm:inline mt-0.5 truncate">
+                Kumusta, {learnerName}!
+              </span>
+            </div>
+          </Link>
 
-        {/* Gamification, Profile & PWA Install */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Tombol Install PWA (muncul otomatis jika browser mendukung install) */}
-          {canInstall && (
+          {/* Kanan: Stat Ringkas (Streak, XP, Hearts) + Tombol Menu Interaktif */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            {/* Api Streak */}
+            <div
+              title="Daily Streak"
+              className="flex h-9 sm:h-10 items-center gap-1 rounded-xl sm:rounded-2xl border-2 border-[#F59E0B]/30 bg-[#FFFBEB] px-2 sm:px-2.5"
+            >
+              <Flame
+                className={`h-4 w-4 shrink-0 ${
+                  streak > 0 ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-slate-400'
+                }`}
+              />
+              <span className="font-heading text-xs sm:text-sm font-extrabold text-amber-700">
+                {streak}
+              </span>
+            </div>
+
+            {/* Permata XP */}
+            <div
+              title="Total XP"
+              className="flex h-9 sm:h-10 items-center gap-1 rounded-xl sm:rounded-2xl border-2 border-[#0038A8]/20 bg-[#EFF6FF] px-2 sm:px-2.5"
+            >
+              <Gem className="h-4 w-4 shrink-0 fill-[#FCD116] text-[#F59E0B]" />
+              <span className="font-heading text-xs sm:text-sm font-extrabold text-[#0038A8]">
+                {xp}
+              </span>
+            </div>
+
+            {/* Hati / Nyawa (klik untuk buka drawer jika ingin isi ulang) */}
             <button
               type="button"
               onClick={() => {
                 playClickSfx();
-                void promptInstall();
-              }}
-              title="Install Aplikasi Tagalindual (PWA)"
-              className="flex min-h-[40px] sm:min-h-[44px] items-center gap-1 rounded-2xl border-2 border-[#002B80] border-b-4 bg-[#0038A8] px-2.5 sm:px-3 py-1 text-xs font-heading font-extrabold text-white hover:bg-[#002B80] active:translate-y-[1px] cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5 text-[#FCD116]" />
-              <span className="hidden lg:inline">Install</span>
-            </button>
-          )}
-
-          {/* Badge Nama Pelajar (klik untuk ubah nama di /login) */}
-          <button
-            type="button"
-            onClick={() => {
-              playClickSfx();
-              void navigate({ to: '/login' });
-            }}
-            title={`Masuk sebagai ${learnerName} — Klik untuk ganti nama`}
-            className="flex min-h-[40px] sm:min-h-[44px] max-w-[105px] sm:max-w-[140px] items-center gap-1.5 rounded-2xl border-2 border-[#E2E8F0] border-b-4 bg-white px-2.5 sm:px-3 py-1 text-xs font-heading font-extrabold text-slate-700 hover:border-[#0038A8]/40 hover:bg-[#EFF6FF] hover:text-[#0038A8] active:translate-y-[1px] cursor-pointer"
-          >
-            <UserRound className="h-3.5 w-3.5 shrink-0 text-[#0038A8]" />
-            <span className="truncate">{learnerName}</span>
-          </button>
-
-          {/* Pilihan Suara Penutur Asli Filipina (Ate Blessica / Kuya Angelo) */}
-          <button
-            type="button"
-            onClick={toggleVoice}
-            title="Ganti suara penutur asli Filipina (Ate Blessica / Kuya Angelo)"
-            className="flex min-h-[40px] sm:min-h-[44px] items-center gap-1 rounded-2xl border-2 border-[#E2E8F0] border-b-4 bg-[#F8FAFC] px-2 sm:px-3 py-1 text-xs font-heading font-extrabold text-slate-700 hover:border-[#0038A8]/40 hover:bg-[#EFF6FF] hover:text-[#0038A8] active:translate-y-[1px] cursor-pointer"
-          >
-            <Volume2 className="h-4 w-4 text-[#0038A8]" />
-            <span className="hidden md:inline">
-              {voiceGender === 'female' ? 'Ate' : 'Kuya'}
-            </span>
-          </button>
-
-          {/* Api Daily Streak */}
-          <div
-            title="Daily Streak"
-            className="flex min-h-[40px] sm:min-h-[44px] items-center gap-1 rounded-2xl border-2 border-[#F59E0B]/30 bg-[#FFFBEB] px-2 sm:px-2.5 py-1"
-          >
-            <Flame
-              className={`h-4 w-4 sm:h-5 sm:w-5 ${
-                streak > 0 ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-slate-400'
-              }`}
-            />
-            <span className="font-heading text-xs sm:text-sm font-extrabold text-amber-700">
-              {streak}
-            </span>
-          </div>
-
-          {/* Permata XP */}
-          <div
-            title="Total Experience Points (XP)"
-            className="hidden xs:flex sm:flex min-h-[40px] sm:min-h-[44px] items-center gap-1 rounded-2xl border-2 border-[#0038A8]/20 bg-[#EFF6FF] px-2 sm:px-2.5 py-1"
-          >
-            <Gem className="h-4 w-4 sm:h-5 sm:w-5 fill-[#FCD116] text-[#F59E0B]" />
-            <span className="font-heading text-xs sm:text-sm font-extrabold text-[#0038A8]">
-              {xp}
-            </span>
-          </div>
-
-          {/* Hati / Hearts */}
-          <div className="flex min-h-[40px] sm:min-h-[44px] items-center gap-1 rounded-2xl border-2 border-[#CE1126]/25 bg-[#FEF2F2] px-2 sm:px-2.5 py-1">
-            <Heart className="h-4 w-4 sm:h-5 sm:w-5 fill-[#CE1126] text-[#CE1126]" />
-            <span className="font-heading text-xs sm:text-sm font-extrabold text-[#CE1126]">
-              {hearts}
-            </span>
-            {hearts < maxHearts && (
-              <button
-                type="button"
-                onClick={() => {
-                  playClickSfx();
+                if (hearts < maxHearts) {
                   refillMutation.mutate();
-                }}
-                title="Isi ulang nyawa gratis"
-                className="ml-0.5 inline-flex items-center gap-0.5 rounded-lg bg-[#CE1126] px-1.5 py-0.5 text-[10px] font-bold text-white hover:bg-[#A80D1E] cursor-pointer"
-              >
-                <PlusCircle className="h-3 w-3" />
-              </button>
-            )}
+                } else {
+                  setDrawerOpen(true);
+                }
+              }}
+              title={hearts < maxHearts ? 'Ketuk untuk isi ulang 5 nyawa gratis!' : 'Nyawa penuh'}
+              className="relative flex h-9 sm:h-10 items-center gap-1 rounded-xl sm:rounded-2xl border-2 border-[#CE1126]/25 bg-[#FEF2F2] px-2 sm:px-2.5 cursor-pointer hover:bg-red-100/70 transition-colors"
+            >
+              <Heart className="h-4 w-4 shrink-0 fill-[#CE1126] text-[#CE1126]" />
+              <span className="font-heading text-xs sm:text-sm font-extrabold text-[#CE1126]">
+                {hearts}
+              </span>
+              {hearts < maxHearts && (
+                <span
+                  className="absolute -right-1 -top-1 flex h-3 w-3 rounded-full bg-[#CE1126] ring-2 ring-white animate-ping"
+                  aria-hidden
+                />
+              )}
+            </button>
+
+            {/* Tombol Hamburger / Menu Interaktif */}
+            <button
+              type="button"
+              onClick={() => {
+                playClickSfx();
+                setDrawerOpen(true);
+              }}
+              aria-label="Buka menu pengaturan & profil"
+              className="flex h-9 w-9 sm:h-10 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border-2 border-[#E2E8F0] border-b-4 bg-[#F8FAFC] font-heading text-xs font-extrabold text-slate-700 hover:border-[#0038A8]/40 hover:bg-[#EFF6FF] hover:text-[#0038A8] active:translate-y-[1px] cursor-pointer"
+            >
+              <Menu className="h-4 w-4 sm:h-4 sm:w-4 shrink-0 text-[#0038A8]" />
+              <span className="hidden md:inline max-w-[96px] truncate">{learnerName}</span>
+            </button>
           </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Interactive Mobile / Slide-Over Menu Drawer */}
+      <AnimatePresence>
+        {drawerOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setDrawerOpen(false)}
+              className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px]"
+            />
+
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+              aria-label="Menu Tagalindual"
+              className="fixed inset-y-0 right-0 z-50 flex w-[86vw] max-w-sm flex-col justify-between overflow-y-auto border-l-2 border-[#E2E8F0] bg-white p-5 shadow-2xl"
+            >
+              <div className="space-y-5">
+                {/* Drawer Header */}
+                <div className="flex items-center justify-between border-b-2 border-[#E2E8F0] pb-4">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#002B80] bg-[#0038A8] text-[#FCD116]">
+                      <UserRound className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Profil Pelajar
+                      </p>
+                      <p className="truncate font-heading text-base font-extrabold text-slate-900">
+                        {learnerName}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(false)}
+                    aria-label="Tutup menu"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[#E2E8F0] text-slate-500 hover:bg-slate-100 cursor-pointer"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                {/* Ringkasan Statistik Pelajar */}
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-2xl border-2 border-[#F59E0B]/30 bg-[#FFFBEB] p-2.5 text-center">
+                    <Flame className="mx-auto h-5 w-5 fill-[#F59E0B] text-[#F59E0B]" />
+                    <p className="mt-1 font-heading text-base font-extrabold text-amber-800">
+                      {streak}
+                    </p>
+                    <p className="text-[10px] font-bold text-amber-700/80">Hari Streak</p>
+                  </div>
+
+                  <div className="rounded-2xl border-2 border-[#0038A8]/20 bg-[#EFF6FF] p-2.5 text-center">
+                    <Gem className="mx-auto h-5 w-5 fill-[#FCD116] text-[#F59E0B]" />
+                    <p className="mt-1 font-heading text-base font-extrabold text-[#0038A8]">
+                      {xp}
+                    </p>
+                    <p className="text-[10px] font-bold text-slate-500">Total XP</p>
+                  </div>
+
+                  <div className="rounded-2xl border-2 border-[#CE1126]/25 bg-[#FEF2F2] p-2.5 text-center">
+                    <Heart className="mx-auto h-5 w-5 fill-[#CE1126] text-[#CE1126]" />
+                    <p className="mt-1 font-heading text-base font-extrabold text-[#CE1126]">
+                      {hearts}/{maxHearts}
+                    </p>
+                    <p className="text-[10px] font-bold text-[#CE1126]/80">Nyawa</p>
+                  </div>
+                </div>
+
+                {/* Isi Ulang Nyawa Gratis */}
+                {hearts < maxHearts && (
+                  <Button
+                    type="button"
+                    variant="danger"
+                    size="sm"
+                    disabled={refillMutation.isPending}
+                    onClick={() => {
+                      playClickSfx();
+                      refillMutation.mutate();
+                    }}
+                    className="w-full"
+                  >
+                    <RefreshCw className="h-4 w-4 shrink-0" />
+                    <span>Isi Ulang Penuh 5 Nyawa Gratis</span>
+                  </Button>
+                )}
+
+                {/* Pilihan Suara Penutur Asli Filipina */}
+                <div className="space-y-2">
+                  <p className="text-xs font-heading font-extrabold uppercase tracking-wider text-slate-400">
+                    Suara Penutur Asli Filipina
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => selectVoice('female')}
+                      className={`flex items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 px-3 py-2.5 font-heading text-xs font-extrabold transition-all cursor-pointer ${
+                        voiceGender === 'female'
+                          ? 'border-[#002B80] bg-[#0038A8] text-white'
+                          : 'border-[#E2E8F0] bg-[#F8FAFC] text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Volume2 className="h-4 w-4 shrink-0" />
+                      <span>Ate Blessica</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => selectVoice('male')}
+                      className={`flex items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 px-3 py-2.5 font-heading text-xs font-extrabold transition-all cursor-pointer ${
+                        voiceGender === 'male'
+                          ? 'border-[#002B80] bg-[#0038A8] text-white'
+                          : 'border-[#E2E8F0] bg-[#F8FAFC] text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Volume2 className="h-4 w-4 shrink-0" />
+                      <span>Kuya Angelo</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Navigasi & Aksi Cepat */}
+                <div className="space-y-2 pt-1">
+                  <p className="text-xs font-heading font-extrabold uppercase tracking-wider text-slate-400">
+                    Menu Cepat
+                  </p>
+
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      playClickSfx();
+                      setDrawerOpen(false);
+                      void navigate({ to: '/' });
+                    }}
+                    className="w-full justify-start"
+                  >
+                    <BookOpen className="h-4 w-4 shrink-0 text-[#0038A8]" />
+                    <span>Peta Belajar 12 Unit</span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      playClickSfx();
+                      setDrawerOpen(false);
+                      void navigate({ to: '/login' });
+                    }}
+                    className="w-full justify-start"
+                  >
+                    <UserRound className="h-4 w-4 shrink-0 text-[#0038A8]" />
+                    <span>Ganti Nama Panggilan</span>
+                  </Button>
+
+                  {canInstall && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        playClickSfx();
+                        setDrawerOpen(false);
+                        void promptInstall();
+                      }}
+                      className="w-full justify-start"
+                    >
+                      <Download className="h-4 w-4 shrink-0 text-[#FCD116]" />
+                      <span>Install Aplikasi (PWA)</span>
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <p className="mt-6 border-t border-[#E2E8F0] pt-3 text-center text-[11px] font-medium text-slate-400">
+                Tagalindual · Indonesia → Tagalog
+              </p>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

@@ -16,22 +16,25 @@ export function IntroCardStep({ payload }: IntroCardStepProps) {
         Kosakata & Bunyi Baru
       </div>
 
-      <Card className="p-6 sm:p-8 bg-white">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
+      <Card className="p-5 sm:p-8 bg-white">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1.5">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 break-words">
               Suku Kata: <span className="text-[#0038A8]">{payload.syllables}</span>
             </p>
-            <h2 className="font-heading text-3xl font-extrabold text-slate-900 sm:text-4xl">
+            <h2 className="font-heading text-2xl font-extrabold text-slate-900 sm:text-4xl leading-tight break-words">
               {payload.tagalog}
             </h2>
-            <p className="font-heading text-xl font-bold text-[#16A34A]">{payload.indonesian}</p>
+            <p className="font-heading text-lg sm:text-xl font-bold text-[#16A34A] break-words">
+              {payload.indonesian}
+            </p>
           </div>
 
           <AudioSpeaker
             text={payload.tagalog.split('&')[0]?.trim() || payload.tagalog}
-            size="lg"
+            size="md"
             autoPlayOnMount
+            className="self-start sm:self-auto shrink-0"
           />
         </div>
 

@@ -62,12 +62,12 @@ function DraggableTagalogCard({
         isDragging && 'opacity-30',
       )}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <GripVertical className="h-4 w-4 text-slate-400 shrink-0" />
-        <div>
-          <span className="text-base sm:text-lg">{pair.tagalog}</span>
+        <div className="min-w-0">
+          <span className="text-sm sm:text-base break-words leading-snug">{pair.tagalog}</span>
           {pair.syllables && (
-            <span className="ml-2 text-xs font-medium text-slate-400">({pair.syllables})</span>
+            <span className="ml-1.5 text-xs font-medium text-slate-400">({pair.syllables})</span>
           )}
         </div>
       </div>
@@ -114,22 +114,22 @@ function DroppableIndonesianSlot({
               : 'border-[#CBD5E1] border-dashed bg-[#F8FAFC]',
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-sans text-sm sm:text-base font-semibold text-slate-700">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 font-sans text-sm sm:text-base font-semibold text-slate-700 break-words leading-snug">
           {pair.indonesian}
         </span>
         {matchedTagalog ? (
           <motion.span
-            initial={{ scale: 0.8, opacity: 0 }}
+            initial={{ scale: 0.85, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="inline-flex items-center gap-1 rounded-xl bg-[#16A34A] px-2.5 py-1 font-heading text-xs sm:text-sm font-extrabold text-white"
+            className="inline-flex max-w-full items-center gap-1 rounded-xl bg-[#16A34A] px-2.5 py-1 font-heading text-xs font-extrabold text-white break-words"
           >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            {matchedTagalog}
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+            <span className="break-words">{matchedTagalog}</span>
           </motion.span>
         ) : (
-          <span className="text-xs font-semibold text-slate-400">
-            {isOver ? 'Lepaskan!' : canTapMatch ? 'Ketuk di sini' : 'Taruh di sini'}
+          <span className="shrink-0 text-[11px] sm:text-xs font-semibold text-slate-400">
+            {isOver ? 'Lepaskan!' : canTapMatch ? 'Ketuk sini' : 'Taruh sini'}
           </span>
         )}
       </div>

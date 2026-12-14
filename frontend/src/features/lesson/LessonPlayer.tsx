@@ -433,7 +433,10 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
 
       {/* Bottom Action Bar */}
       {!feedback && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#E2E8F0] bg-white/95 backdrop-blur-md px-3.5 py-3.5 sm:px-6 sm:py-4">
+        <div
+          className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#E2E8F0] bg-white/95 backdrop-blur-md px-3.5 pt-3.5 pb-4 sm:px-6 sm:py-4"
+          style={{ paddingBottom: 'max(0.9rem, env(safe-area-inset-bottom))' }}
+        >
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
             <p className="hidden text-xs font-semibold text-slate-500 sm:block">
               {isIntro
