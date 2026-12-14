@@ -106,4 +106,20 @@ export const tagalindualApi = {
       return localApi.refillHearts();
     }
   },
+
+  async saveProfileName(name: string): Promise<UserStats> {
+    // Selalu simpan nama di localStorage juga agar halaman login tahu user sudah masuk
+    const localStats = await localApi.saveProfileName(name);
+    if (!IS_REMOTE_API) return localStats;
+    try {
+      const data = await apiFetch<{ stats: UserStats }>('/api/user/profile', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      });
+      return data.stats;
+    } catch (err) {
+      console.warn('[Tagalindual] Fallback ke localStorage saveProfileName:', err);
+      return localStats;
+    }
+  },
 };

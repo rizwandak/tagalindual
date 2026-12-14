@@ -60,3 +60,13 @@ export function useRefillHeartsMutation() {
     },
   });
 }
+
+export function useSaveProfileNameMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => tagalindualApi.saveProfileName(name),
+    onSuccess: (stats) => {
+      qc.setQueryData(queryKeys.stats, stats);
+    },
+  });
+}

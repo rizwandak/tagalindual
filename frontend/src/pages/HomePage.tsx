@@ -14,7 +14,8 @@ import {
   Star,
   Volume2,
 } from 'lucide-react';
-import { useCurriculumQuery } from '@/api/queries';
+import { useCurriculumQuery, useUserStatsQuery } from '@/api/queries';
+import { getStoredLearnerName } from '@/api/local';
 import type { CurriculumLessonSummary, CurriculumUnitSummary } from '@/data/types';
 import { TopBar } from '@/components/TopBar';
 import { Button } from '@/components/ui/button';
@@ -188,6 +189,8 @@ function LessonNode({
 export function HomePage() {
   useLenisScroll(true);
   const { data: units, isLoading } = useCurriculumQuery();
+  const { data: stats } = useUserStatsQuery();
+  const learnerName = getStoredLearnerName() || stats?.name || 'Sobat';
   const [filter, setFilter] = useState<TrackFilter>('all');
 
   const totalLessons = units?.reduce((acc, u) => acc + u.lessons.length, 0) ?? 0;
@@ -225,7 +228,8 @@ export function HomePage() {
                 12 Unit Lengkap · Tata Bahasa + Kosakata Tematik + Evaluasi Rekap
               </div>
               <h1 className="font-heading text-2xl font-extrabold text-slate-900 sm:text-3xl leading-tight">
-                Kuasai Bahasa Tagalog dengan Suara Asli Filipina & Sistem Mastery 100%!
+                Mabuhay, <span className="text-[#0038A8]">{learnerName}</span>! Siap Taklukkan 12
+                Unit Bahasa Tagalog?
               </h1>
               <p className="text-xs sm:text-sm leading-relaxed text-slate-600">
                 Dari kata kembar Nusantara, tata bahasa Fokus Objek, hingga kosakata isi rumah

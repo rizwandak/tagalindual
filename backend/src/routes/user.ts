@@ -26,6 +26,33 @@ userRoutes.get('/user/stats', async (c) => {
   return c.json({ stats });
 });
 
+userRoutes.post('/user/profile', async (c) => {
+  const userId = resolveUserId(c);
+  const body: { name?: string } = await c.req
+    .json<{ name?: string }>()
+    .catch(() => ({}));
+
+  const cleanedName = (body.name ?? '').trim().slice(0, 48);
+  if (!cleanedName) {
+    return c.json({ error: 'Nama wajib diisi' }, 400);
+  }
+
+  const updated = await repository.updateUserName(userId, cleanedName);
+  const todayIso = getTodayIsoDate();
+
+  const stats: UserStats = {
+    id: updated.id,
+    name: updated.name,
+    xp: updated.xp,
+    streak: computeEffectiveStreak(updated.streak, updated.lastActiveDate, todayIso),
+    hearts: updated.hearts,
+    maxHearts: MAX_HEARTS,
+    lastActiveDate: updated.lastActiveDate,
+  };
+
+  return c.json({ stats });
+});
+
 userRoutes.post('/user/heart/lose', async (c) => {
   const userId = resolveUserId(c);
   const user = await repository.ensureUser(userId);

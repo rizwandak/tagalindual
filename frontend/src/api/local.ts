@@ -14,9 +14,36 @@ import {
 
 const STORAGE_KEYS = {
   userId: 'tagalindual.userId.v1',
+  userName: 'tagalindual.userName.v1',
   stats: 'tagalindual.stats.v1',
   progress: 'tagalindual.progress.v1',
 };
+
+export function getStoredLearnerName(): string | null {
+  if (typeof window === 'undefined') return null;
+  const val = window.localStorage.getItem(STORAGE_KEYS.userName)?.trim();
+  return val ? val : null;
+}
+
+export function setStoredLearnerName(name: string) {
+  if (typeof window === 'undefined') return;
+  const cleaned = name.trim().slice(0, 48);
+  if (!cleaned) {
+    window.localStorage.removeItem(STORAGE_KEYS.userName);
+    return;
+  }
+  window.localStorage.setItem(STORAGE_KEYS.userName, cleaned);
+}
+
+export function logoutStoredLearner(resetNewSession = false) {
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(STORAGE_KEYS.userName);
+  if (resetNewSession) {
+    window.localStorage.removeItem(STORAGE_KEYS.userId);
+    window.localStorage.removeItem(STORAGE_KEYS.stats);
+    window.localStorage.removeItem(STORAGE_KEYS.progress);
+  }
+}
 
 const MAX_HEARTS = 5;
 
@@ -265,6 +292,18 @@ export const localApi = {
       ...stored,
       hearts: MAX_HEARTS,
       lastHeartResetDate: getTodayIsoDate(),
+    };
+    writeStoredStats(updated);
+    return toPublicStats(updated);
+  },
+
+  async saveProfileName(name: string): Promise<UserStats> {
+    const cleaned = name.trim().slice(0, 48);
+    setStoredLearnerName(cleaned);
+    const stored = readStoredStats();
+    const updated: StoredStats = {
+      ...stored,
+      name: cleaned || stored.name,
     };
     writeStoredStats(updated);
     return toPublicStats(updated);

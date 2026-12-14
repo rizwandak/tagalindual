@@ -366,4 +366,21 @@ export const repository = {
     const { error } = await sb.from('users').update({ hearts: nextHearts }).eq('id', userId);
     if (error) throw new Error(`Supabase update hearts: ${error.message}`);
   },
+
+  async updateUserName(userId: string, name: string): Promise<DbUserRow> {
+    const cleaned = name.trim().slice(0, 48);
+    const user = await this.ensureUser(userId);
+    const mode = getActiveMode();
+
+    if (mode === 'drizzle') {
+      const db = getDb();
+      await db.update(users).set({ name: cleaned }).where(eq(users.id, userId));
+      return { ...user, name: cleaned };
+    }
+
+    const sb = getSupabaseClient()!;
+    const { error } = await sb.from('users').update({ name: cleaned }).eq('id', userId);
+    if (error) throw new Error(`Supabase update name: ${error.message}`);
+    return { ...user, name: cleaned };
+  },
 };

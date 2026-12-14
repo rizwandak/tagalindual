@@ -8,6 +8,9 @@ Proyek ini disusun dalam dua folder mandiri (`frontend/` dan `backend/`) yang si
 
 ## ✨ Fitur Unggulan
 
+- **📱 Installable PWA & Login Ringkas Cukup Nama:**
+  - Dilengkapi Web App Manifest (`manifest.webmanifest`), ikon PNG/SVG, Service Worker (`sw.js`), dan tombol **Install Aplikasi** langsung di layar agar bisa dipasang di Home Screen Android, iOS, maupun Desktop layaknya aplikasi native.
+  - Halaman sambutan `/login` cukup meminta **nama panggilan saja** (tanpa password/registrasi rumit), lengkap dengan pratinjau suara *"Kumusta! Ako si [Nama]!"*, lalu otomatis tersimpan ke profil Supabase & `localStorage`.
 - **🎙️ Pelafalan Neural Asli Filipina (Bukan Robotik):**
   - Menggunakan *Native Filipino Neural Voice* (`Ate Blessica` & `Kuya Angelo` — dapat diganti langsung dari TopBar) melalui endpoint serverless `/api/tts` dan Vite middleware lokal, lengkap dengan *client-side Blob cache* instan dan fallback otomatis ke Web Speech API saat offline.
   - Dua mode kecepatan di seluruh aplikasi: **Normal (`1.0x`)** dengan animasi gelombang *soundwave equalizer* dan **Lambat / Kura-kura (`0.6x`)** untuk mendengar tiap suku kata, ditambah *interactive word tap/hover tooltip* per kata dan Web Audio API SFX (*combo chime*, *click*, *buzz*, *fanfare*).
