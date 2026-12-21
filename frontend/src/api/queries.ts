@@ -70,3 +70,16 @@ export function useSaveProfileNameMutation() {
     },
   });
 }
+
+export function useLoginWithUserIdMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, name }: { userId: string; name: string }) =>
+      tagalindualApi.loginWithUserId(userId, name),
+    onSuccess: (result) => {
+      qc.setQueryData(queryKeys.stats, result.stats);
+      // Muat ulang kurikulum agar progres akun User ID dari database langsung sinkron
+      qc.invalidateQueries({ queryKey: queryKeys.curriculum });
+    },
+  });
+}

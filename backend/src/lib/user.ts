@@ -5,10 +5,17 @@ import { users } from '../db/schema';
 
 export const MAX_HEARTS = 5;
 
+export function normalizeUserId(raw: string): string | null {
+  const cleaned = raw.trim().toLowerCase();
+  if (!/^[a-z0-9_-]{4,48}$/.test(cleaned)) return null;
+  return cleaned;
+}
+
 export function resolveUserId(c: Context): string {
   const headerId = c.req.header('x-user-id')?.trim();
-  if (headerId && /^[a-zA-Z0-9_-]{4,64}$/.test(headerId)) {
-    return headerId;
+  if (headerId) {
+    const normalized = normalizeUserId(headerId);
+    if (normalized) return normalized;
   }
   return 'demo-user';
 }

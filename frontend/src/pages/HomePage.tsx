@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { motion } from 'framer-motion';
-import { Award, BookOpen, Check, Crown, Lock, Play, RotateCcw, Star, Volume2 } from 'lucide-react';
+import { Award, BookOpen, Check, Copy, Crown, KeyRound, Lock, Play, RotateCcw, Star, Volume2 } from 'lucide-react';
 import { useCurriculumQuery, useUserStatsQuery } from '@/api/queries';
-import { getStoredLearnerName } from '@/api/local';
+import { getStoredLearnerName, getStoredUserId } from '@/api/local';
 import type { CurriculumLessonSummary, CurriculumUnitSummary } from '@/data/types';
 import { TopBar } from '@/components/TopBar';
 import { Mascot } from '@/components/Mascot';
@@ -211,7 +211,20 @@ export function HomePage() {
   const { data: units, isLoading } = useCurriculumQuery();
   const { data: stats } = useUserStatsQuery();
   const learnerName = getStoredLearnerName() || stats?.name || 'Sobat';
+  const learnerUserId = getStoredUserId() || stats?.id || '';
   const [filter, setFilter] = useState<TrackFilter>('all');
+  const [copiedId, setCopiedId] = useState(false);
+
+  const handleCopyUserId = async () => {
+    if (!learnerUserId) return;
+    try {
+      await navigator.clipboard.writeText(learnerUserId);
+      setCopiedId(true);
+      window.setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      // clipboard fallback ignored
+    }
+  };
 
   const totalLessons = units?.reduce((acc, u) => acc + u.lessons.length, 0) ?? 0;
   const masteredLessons =
@@ -243,6 +256,34 @@ export function HomePage() {
               <h1 className="font-heading text-3xl font-extrabold leading-tight text-slate-900 sm:text-4xl">
                 Mabuhay, <span className="text-[#0038A8]">{learnerName}</span>!
               </h1>
+
+              {learnerUserId && (
+                <div className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-2xl border-2 border-[#0038A8]/20 bg-white px-3 py-1.5">
+                  <KeyRound className="h-4 w-4 shrink-0 text-[#0038A8]" />
+                  <span className="text-xs font-bold text-slate-500">User ID:</span>
+                  <code className="truncate font-heading text-sm font-extrabold text-[#0038A8]">
+                    {learnerUserId}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyUserId()}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-[#E7E0CC] bg-[#FFFDF6] px-2 py-0.5 font-heading text-xs font-extrabold text-slate-700 hover:border-[#0038A8]/40 hover:bg-[#EAF1FF] hover:text-[#0038A8]"
+                    aria-label="Salin User ID kamu"
+                  >
+                    {copiedId ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[#16A34A]" />
+                        <span className="text-[#16A34A]">Tersalin</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Salin</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
               <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
                 12 unit dari sapaan sampai kantor, dengan suara asli Filipina. Lulus 100% satu unit
                 (termasuk ujian rekapnya) untuk membuka unit berikutnya.

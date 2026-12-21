@@ -19,6 +19,35 @@ const STORAGE_KEYS = {
   progress: 'tagalindual.progress.v1',
 };
 
+export function normalizeUserId(raw: string): string | null {
+  const cleaned = raw.trim().toLowerCase();
+  if (!/^[a-z0-9_-]{4,48}$/.test(cleaned)) return null;
+  return cleaned;
+}
+
+export function generateUserIdFromName(name: string): string {
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+    .slice(0, 12);
+  const suffix = Math.floor(100 + Math.random() * 900);
+  return `${slug || 'sobat'}-${suffix}`;
+}
+
+export function getStoredUserId(): string | null {
+  if (typeof window === 'undefined') return null;
+  const val = window.localStorage.getItem(STORAGE_KEYS.userId)?.trim();
+  return val ? normalizeUserId(val) ?? val : null;
+}
+
+export function setStoredUserId(userId: string) {
+  if (typeof window === 'undefined') return;
+  const normalized = normalizeUserId(userId);
+  if (!normalized) return;
+  window.localStorage.setItem(STORAGE_KEYS.userId, normalized);
+}
+
 export function getStoredLearnerName(): string | null {
   if (typeof window === 'undefined') return null;
   const val = window.localStorage.getItem(STORAGE_KEYS.userName)?.trim();
@@ -306,6 +335,35 @@ export const localApi = {
       name: cleaned || stored.name,
     };
     writeStoredStats(updated);
+    return toPublicStats(updated);
+  },
+
+  async loginWithUserId(userId: string, name: string): Promise<UserStats> {
+    const normalizedId = normalizeUserId(userId) ?? getOrCreateAnonUserId();
+    const cleanedName = name.trim().slice(0, 48);
+    setStoredUserId(normalizedId);
+    setStoredLearnerName(cleanedName);
+    const stored = readStoredStats();
+    const isSwitching = stored.id !== normalizedId;
+    const updated: StoredStats = isSwitching
+      ? {
+          id: normalizedId,
+          name: cleanedName || 'Pelajar Nusantara',
+          xp: 0,
+          streak: 0,
+          hearts: MAX_HEARTS,
+          lastActiveDate: null,
+          lastHeartResetDate: getTodayIsoDate(),
+        }
+      : {
+          ...stored,
+          id: normalizedId,
+          name: cleanedName || stored.name,
+        };
+    writeStoredStats(updated);
+    if (isSwitching) {
+      writeStoredProgress({});
+    }
     return toPublicStats(updated);
   },
 };

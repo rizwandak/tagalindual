@@ -2,10 +2,25 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
-import { ArrowRight, Download, Sun, UserRound, Volume2 } from 'lucide-react';
-import { useSaveProfileNameMutation } from '@/api/queries';
-import { getStoredLearnerName } from '@/api/local';
-import { playFanfareSfx } from '@/audio/sfx';
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  Download,
+  KeyRound,
+  Shuffle,
+  Sun,
+  UserRound,
+  Volume2,
+} from 'lucide-react';
+import { useLoginWithUserIdMutation } from '@/api/queries';
+import {
+  generateUserIdFromName,
+  getStoredLearnerName,
+  getStoredUserId,
+  normalizeUserId,
+} from '@/api/local';
+import { playClickSfx, playFanfareSfx } from '@/audio/sfx';
 import { speakTagalog } from '@/audio/speech';
 import { Mascot } from '@/components/Mascot';
 import { Button } from '@/components/ui/button';
@@ -14,35 +29,72 @@ import { usePwaInstall } from '@/lib/pwa';
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const saveNameMutation = useSaveProfileNameMutation();
+  const loginMutation = useLoginWithUserIdMutation();
   const { canInstall, promptInstall } = usePwaInstall();
 
   const [name, setName] = useState(() => getStoredLearnerName() ?? '');
+  const [userIdInput, setUserIdInput] = useState(() => getStoredUserId() ?? '');
+  const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const trimmed = name.trim();
-  // Maskot bereaksi pada isian: sedih saat salah, girang saat nama sudah valid
-  const mascotMood = errorMsg ? 'sad' : trimmed.length >= 2 ? 'cheer' : 'happy';
+  const trimmedName = name.trim();
+  const normalizedId = normalizeUserId(userIdInput);
+  const isValid = trimmedName.length >= 2 && Boolean(normalizedId);
+  const mascotMood = errorMsg ? 'sad' : isValid ? 'cheer' : 'happy';
+
+  const handleGenerateId = () => {
+    playClickSfx();
+    const generated = generateUserIdFromName(trimmedName);
+    setUserIdInput(generated);
+    if (errorMsg) setErrorMsg(null);
+  };
+
+  const handleCopyId = async () => {
+    if (!normalizedId) return;
+    try {
+      await navigator.clipboard.writeText(normalizedId);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // clipboard fallback ignored
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (trimmed.length < 2) {
+    if (trimmedName.length < 2) {
       setErrorMsg('Masukkan nama panggilan minimal 2 huruf ya!');
+      return;
+    }
+
+    const finalId = normalizeUserId(userIdInput);
+    if (!finalId) {
+      setErrorMsg(
+        'User ID minimal 4 karakter (hanya huruf, angka, "-" atau "_"). Klik "Buat ID" bila bingung.',
+      );
       return;
     }
 
     setErrorMsg(null);
 
-    await saveNameMutation.mutateAsync(trimmed);
+    const result = await loginMutation.mutateAsync({
+      userId: finalId,
+      name: trimmedName,
+    });
 
-    playFanfareSfx(false);
+    playFanfareSfx(!result.isNew);
     confetti({
       particleCount: 70,
       spread: 75,
       origin: { y: 0.65 },
       colors: ['#0038A8', '#CE1126', '#FCD116', '#16A34A'],
     });
-    speakTagalog(`Mabuhay, ${trimmed}! Tara, mag-aral na tayo!`, 'normal');
+    speakTagalog(
+      result.isNew
+        ? `Mabuhay, ${trimmedName}! Tara, mag-aral na tayo!`
+        : `Maligayang pagbabalik, ${trimmedName}!`,
+      'normal',
+    );
 
     await navigate({ to: '/' });
   };
@@ -64,24 +116,26 @@ export function LoginPage() {
             Tagalin<span className="text-[#FCD116]">dual</span>
           </h1>
           <p className="mx-auto mt-1 max-w-xs text-sm font-semibold text-white/90">
-            Belajar Tagalog dari Bahasa Indonesia. Cukup nama panggilan, tanpa kata sandi.
+            Masuk dengan Nama &amp; User ID agar progresmu tersimpan dan bisa dibuka di perangkat
+            mana saja.
           </p>
 
           <div className="mt-2 flex items-end justify-center gap-6">
-            <Mascot who="sari" mood={mascotMood} size={104} interactive />
-            <Mascot who="juan" mood={mascotMood} size={104} interactive />
+            <Mascot who="sari" mood={mascotMood} size={96} interactive />
+            <Mascot who="juan" mood={mascotMood} size={96} interactive />
           </div>
         </div>
 
-        {/* Form nama */}
+        {/* Form Nama + User ID */}
         <Card className="mt-4 border-b-[6px] p-6 sm:p-7">
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Input Nama Panggilan */}
             <div>
               <label
                 htmlFor="learner-name"
-                className="mb-2 flex items-center justify-between font-heading text-base font-extrabold text-slate-800"
+                className="mb-1.5 flex items-center justify-between font-heading text-sm sm:text-base font-extrabold text-slate-800"
               >
-                <span>Siapa nama panggilanmu?</span>
+                <span>Nama Panggilan</span>
                 <span className="text-xs font-bold text-[#0038A8]">Ano ang pangalan mo?</span>
               </label>
 
@@ -98,14 +152,78 @@ export function LoginPage() {
                     if (errorMsg) setErrorMsg(null);
                   }}
                   placeholder="Nama panggilanmu"
-                  aria-invalid={Boolean(errorMsg)}
-                  aria-describedby={errorMsg ? 'learner-name-error' : undefined}
-                  className="min-h-[56px] w-full rounded-2xl border-2 border-[#D9CFB2] bg-[#FFFDF6] pl-12 pr-4 font-heading text-lg font-bold text-slate-900 transition-colors placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:border-[#0038A8] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0038A8]/15"
+                  className="min-h-[52px] w-full rounded-2xl border-2 border-[#D9CFB2] bg-[#FFFDF6] pl-12 pr-4 font-heading text-base font-bold text-slate-900 transition-colors placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:border-[#0038A8] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0038A8]/15"
                 />
               </div>
+            </div>
+
+            {/* Input User ID untuk lintas perangkat */}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="learner-user-id"
+                  className="font-heading text-sm sm:text-base font-extrabold text-slate-800"
+                >
+                  User ID
+                </label>
+                <button
+                  type="button"
+                  onClick={handleGenerateId}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-[#0038A8]/25 bg-[#EAF1FF] px-2.5 py-1 font-heading text-xs font-extrabold text-[#0038A8] hover:bg-[#DCE8FF]"
+                >
+                  <Shuffle className="h-3.5 w-3.5" />
+                  <span>Buat ID</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <KeyRound className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="learner-user-id"
+                    type="text"
+                    maxLength={48}
+                    value={userIdInput}
+                    onChange={(e) => {
+                      setUserIdInput(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''));
+                      if (errorMsg) setErrorMsg(null);
+                    }}
+                    placeholder="contoh: budi-2026"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="min-h-[52px] w-full rounded-2xl border-2 border-[#D9CFB2] bg-[#FFFDF6] pl-12 pr-4 font-heading text-base font-bold text-slate-900 transition-colors placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:border-[#0038A8] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0038A8]/15"
+                  />
+                </div>
+
+                {normalizedId && (
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyId()}
+                    title="Salin User ID"
+                    aria-label="Salin User ID"
+                    className="flex h-[52px] w-[52px] shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-b-4 border-[#E7E0CC] bg-white text-[#0038A8] hover:bg-[#EAF1FF]"
+                  >
+                    {copied ? (
+                      <Check className="h-5 w-5 text-[#16A34A]" />
+                    ) : (
+                      <Copy className="h-5 w-5" />
+                    )}
+                  </button>
+                )}
+              </div>
+
+              <p className="mt-1.5 text-xs font-semibold text-slate-500">
+                Catat User ID ini. Masukkan ID yang sama di HP atau laptop lain untuk lanjutkan
+                progresmu.
+              </p>
 
               {errorMsg && (
-                <p id="learner-name-error" role="alert" className="mt-2 text-sm font-bold text-[#CE1126]">
+                <p
+                  id="learner-name-error"
+                  role="alert"
+                  className="mt-2 rounded-xl border border-[#CE1126]/30 bg-[#FEF2F2] px-3 py-2 text-xs sm:text-sm font-bold text-[#CE1126]"
+                >
                   {errorMsg}
                 </p>
               )}
@@ -115,17 +233,21 @@ export function LoginPage() {
             <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#0038A8]/20 bg-[#EAF1FF] p-3.5">
               <div className="min-w-0">
                 <p className="text-xs font-bold text-[#0038A8]/80">Kalimat Tagalog pertamamu</p>
-                <p className="truncate font-heading text-lg font-extrabold text-[#0038A8]">
-                  “Kumusta! Ako si {trimmed || '...'}!”
+                <p className="truncate font-heading text-base sm:text-lg font-extrabold text-[#0038A8]">
+                  “Kumusta! Ako si {trimmedName || '...'}!”
                 </p>
-                <p className="text-xs font-semibold text-slate-600">Halo! Saya {trimmed || '...'}!</p>
+                <p className="text-xs font-semibold text-slate-600">
+                  Halo! Saya {trimmedName || '...'}!
+                </p>
               </div>
 
               <button
                 type="button"
                 onClick={() =>
                   speakTagalog(
-                    trimmed ? `Kumusta! Ako si ${trimmed}!` : 'Kumusta! Ano ang pangalan mo?',
+                    trimmedName
+                      ? `Kumusta! Ako si ${trimmedName}!`
+                      : 'Kumusta! Ano ang pangalan mo?',
                     'normal',
                   )
                 }
@@ -141,10 +263,10 @@ export function LoginPage() {
               type="submit"
               variant="gold"
               size="lg"
-              disabled={saveNameMutation.isPending}
+              disabled={loginMutation.isPending}
               className="w-full"
             >
-              <span>{saveNameMutation.isPending ? 'Menyiapkan...' : 'Mulai Belajar'}</span>
+              <span>{loginMutation.isPending ? 'Menyambungkan akun...' : 'Masuk & Belajar'}</span>
               <ArrowRight className="h-5 w-5" />
             </Button>
           </form>

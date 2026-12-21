@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { repository } from '../db/repository';
-import { MAX_HEARTS, resolveUserId } from '../lib/user';
+import { MAX_HEARTS, normalizeUserId, resolveUserId } from '../lib/user';
 import { computeEffectiveStreak, getTodayIsoDate } from '../lib/streak';
 import type { UserStats } from '../data/types';
 
@@ -24,6 +24,51 @@ userRoutes.get('/user/stats', async (c) => {
   };
 
   return c.json({ stats });
+});
+
+userRoutes.post('/user/login', async (c) => {
+  const body = await c.req
+    .json<{ userId?: string; name?: string }>()
+    .catch(() => ({ userId: '', name: '' }));
+
+  const userId = normalizeUserId(body.userId ?? '');
+  if (!userId) {
+    return c.json(
+      {
+        error:
+          'User ID wajib 4–48 karakter (hanya huruf kecil/besar, angka, tanda hubung - atau garis bawah _).',
+      },
+      400,
+    );
+  }
+
+  const cleanedName = (body.name ?? '').trim().slice(0, 48);
+  if (cleanedName.length < 2) {
+    return c.json({ error: 'Nama panggilan minimal 2 huruf.' }, 400);
+  }
+
+  const existing = await repository.findUser(userId);
+  const isNew = !existing;
+  const user = existing
+    ? cleanedName && cleanedName !== existing.name
+      ? await repository.updateUserName(userId, cleanedName)
+      : existing
+    : await repository.updateUserName(userId, cleanedName);
+
+  const completedLessonsCount = await repository.countCompletedLessons(userId);
+  const todayIso = getTodayIsoDate();
+
+  const stats: UserStats = {
+    id: user.id,
+    name: user.name,
+    xp: user.xp,
+    streak: computeEffectiveStreak(user.streak, user.lastActiveDate, todayIso),
+    hearts: user.hearts,
+    maxHearts: MAX_HEARTS,
+    lastActiveDate: user.lastActiveDate,
+  };
+
+  return c.json({ stats, isNew, completedLessonsCount });
 });
 
 userRoutes.post('/user/profile', async (c) => {

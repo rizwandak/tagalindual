@@ -38,6 +38,8 @@ app.get('/', (c) =>
       'GET /api/curriculum',
       'GET /api/lesson/:lessonId',
       'GET /api/user/stats',
+      'POST /api/user/login',
+      'POST /api/user/profile',
       'POST /api/lesson/complete',
       'POST /api/user/heart/lose',
       'POST /api/user/heart/refill',

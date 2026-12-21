@@ -63,6 +63,58 @@ export const repository = {
     return 'unconfigured';
   },
 
+  async findUser(userId: string): Promise<DbUserRow | null> {
+    const mode = getActiveMode();
+
+    if (mode === 'drizzle') {
+      const db = getDb();
+      const existing = await db.query.users.findFirst({ where: eq(users.id, userId) });
+      return existing ?? null;
+    }
+
+    const sb = getSupabaseClient()!;
+    const { data: found, error } = await sb
+      .from('users')
+      .select('id, email, name, xp, streak, last_active_date, hearts')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (error) throw new Error(`Supabase users select: ${error.message}`);
+    if (!found) return null;
+
+    return {
+      id: found.id as string,
+      email: found.email as string,
+      name: found.name as string,
+      xp: Number(found.xp ?? 0),
+      streak: Number(found.streak ?? 0),
+      lastActiveDate: (found.last_active_date as string | null) ?? null,
+      hearts: Number(found.hearts ?? MAX_HEARTS),
+    };
+  },
+
+  async countCompletedLessons(userId: string): Promise<number> {
+    const mode = getActiveMode();
+
+    if (mode === 'drizzle') {
+      const db = getDb();
+      const rows = await db
+        .select({ lessonId: userProgress.lessonId })
+        .from(userProgress)
+        .where(eq(userProgress.userId, userId));
+      return rows.length;
+    }
+
+    const sb = getSupabaseClient()!;
+    const { count, error } = await sb
+      .from('user_progress')
+      .select('lesson_id', { count: 'exact', head: true })
+      .eq('user_id', userId);
+
+    if (error) throw new Error(`Supabase progress count: ${error.message}`);
+    return count ?? 0;
+  },
+
   async ensureUser(userId: string): Promise<DbUserRow> {
     const mode = getActiveMode();
 

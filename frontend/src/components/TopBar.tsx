@@ -3,6 +3,9 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpen,
+  Check,
+  Copy,
+  Database,
   Download,
   Flame,
   Gem,
@@ -16,7 +19,8 @@ import {
   X,
 } from 'lucide-react';
 import { useRefillHeartsMutation, useUserStatsQuery } from '@/api/queries';
-import { getStoredLearnerName } from '@/api/local';
+import { getLastSyncStatus } from '@/api/client';
+import { getStoredLearnerName, getStoredUserId } from '@/api/local';
 import { isSfxEnabled, playClickSfx, playRefillSfx, setSfxEnabled } from '@/audio/sfx';
 import { Mascot } from '@/components/Mascot';
 import {
@@ -35,12 +39,15 @@ export function TopBar() {
   const { canInstall, promptInstall } = usePwaInstall();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
   const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
   const [voiceGender, setVoiceGender] = useState<FilipinoVoiceGender>(() =>
     getPreferredVoiceGender(),
   );
 
   const learnerName = getStoredLearnerName() || stats?.name || 'Pelajar';
+  const learnerUserId = getStoredUserId() || stats?.id || '';
+  const syncStatus = getLastSyncStatus();
   const xp = stats?.xp ?? 0;
   const streak = stats?.streak ?? 0;
   const hearts = stats?.hearts ?? 5;
@@ -183,6 +190,33 @@ export function TopBar() {
                       <p className="truncate font-heading text-base font-extrabold text-slate-900">
                         {learnerName}
                       </p>
+                      {learnerUserId && (
+                        <div className="mt-0.5 flex items-center gap-1.5">
+                          <span className="truncate rounded-lg bg-[#EAF1FF] px-2 py-0.5 font-heading text-[11px] font-extrabold text-[#0038A8]">
+                            ID: {learnerUserId}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(learnerUserId);
+                                setCopiedId(true);
+                                window.setTimeout(() => setCopiedId(false), 1600);
+                              } catch {
+                                // ignore
+                              }
+                            }}
+                            aria-label="Salin User ID"
+                            className="cursor-pointer rounded-md p-1 text-[#0038A8] hover:bg-[#EAF1FF]"
+                          >
+                            {copiedId ? (
+                              <Check className="h-3.5 w-3.5 text-[#16A34A]" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -194,6 +228,30 @@ export function TopBar() {
                   >
                     <X className="h-5 w-5" />
                   </button>
+                </div>
+
+                {/* Status Sinkronisasi Database */}
+                <div
+                  className={`rounded-2xl border-2 px-3 py-2 text-xs font-bold space-y-1 ${
+                    syncStatus === 'synced'
+                      ? 'border-[#16A34A]/30 bg-[#F0FDF4] text-[#15803D]'
+                      : 'border-[#E7E0CC] bg-[#FFFDF6] text-slate-600'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <Database className="h-4 w-4 shrink-0" />
+                    <span>
+                      {syncStatus === 'synced'
+                        ? 'Tersinkron ke database cloud'
+                        : 'Mode lokal (nyalakan backend untuk sinkron lintas device)'}
+                    </span>
+                  </div>
+                  {learnerUserId && (
+                    <p className="text-[11px] font-semibold opacity-85">
+                      Gunakan User ID <strong>{learnerUserId}</strong> untuk masuk dari perangkat
+                      lain.
+                    </p>
+                  )}
                 </div>
 
                 {/* Ringkasan Statistik Pelajar */}
@@ -332,7 +390,7 @@ export function TopBar() {
                     className="w-full justify-start"
                   >
                     <UserRound className="h-4 w-4 shrink-0 text-[#0038A8]" />
-                    <span>Ganti Nama Panggilan</span>
+                    <span>Ganti Akun / User ID</span>
                   </Button>
 
                   {canInstall && (

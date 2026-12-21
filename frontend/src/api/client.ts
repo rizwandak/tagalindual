@@ -10,6 +10,20 @@ const rawApiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim() ?
 export const API_BASE_URL = rawApiUrl.replace(/\/+$/, '');
 export const IS_REMOTE_API = Boolean(API_BASE_URL);
 
+export type SyncStatus = 'synced' | 'local' | 'unknown';
+let lastSyncStatus: SyncStatus = IS_REMOTE_API ? 'unknown' : 'local';
+
+export function getLastSyncStatus(): SyncStatus {
+  return lastSyncStatus;
+}
+
+export interface LoginResult {
+  stats: UserStats;
+  isNew: boolean;
+  completedLessonsCount: number;
+  syncedToDb: boolean;
+}
+
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const userId = getOrCreateAnonUserId();
   const res = await fetch(`${API_BASE_URL}${path}`, {
@@ -36,11 +50,16 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
  */
 export const tagalindualApi = {
   async getCurriculum(): Promise<CurriculumUnitSummary[]> {
-    if (!IS_REMOTE_API) return localApi.getCurriculum();
+    if (!IS_REMOTE_API) {
+      lastSyncStatus = 'local';
+      return localApi.getCurriculum();
+    }
     try {
       const data = await apiFetch<{ units: CurriculumUnitSummary[] }>('/api/curriculum');
+      lastSyncStatus = 'synced';
       return data.units;
     } catch (err) {
+      lastSyncStatus = 'local';
       console.warn('[Tagalindual] Fallback ke localStorage curriculum:', err);
       return localApi.getCurriculum();
     }
@@ -116,10 +135,41 @@ export const tagalindualApi = {
         method: 'POST',
         body: JSON.stringify({ name }),
       });
+      lastSyncStatus = 'synced';
       return data.stats;
     } catch (err) {
+      lastSyncStatus = 'local';
       console.warn('[Tagalindual] Fallback ke localStorage saveProfileName:', err);
       return localStats;
+    }
+  },
+
+  async loginWithUserId(userId: string, name: string): Promise<LoginResult> {
+    const localStats = await localApi.loginWithUserId(userId, name);
+    if (!IS_REMOTE_API) {
+      lastSyncStatus = 'local';
+      return { stats: localStats, isNew: true, completedLessonsCount: 0, syncedToDb: false };
+    }
+    try {
+      const data = await apiFetch<{
+        stats: UserStats;
+        isNew: boolean;
+        completedLessonsCount: number;
+      }>('/api/user/login', {
+        method: 'POST',
+        body: JSON.stringify({ userId, name }),
+      });
+      lastSyncStatus = 'synced';
+      return {
+        stats: data.stats,
+        isNew: data.isNew,
+        completedLessonsCount: data.completedLessonsCount,
+        syncedToDb: true,
+      };
+    } catch (err) {
+      lastSyncStatus = 'local';
+      console.warn('[Tagalindual] Fallback ke localStorage loginWithUserId:', err);
+      return { stats: localStats, isNew: true, completedLessonsCount: 0, syncedToDb: false };
     }
   },
 };
