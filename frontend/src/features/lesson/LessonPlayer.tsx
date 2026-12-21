@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'framer-motion';
 import gsap from 'gsap';
 import confetti from 'canvas-confetti';
-import { Flame, Heart, RefreshCw, RotateCcw, Star, X } from 'lucide-react';
+import { ArrowLeftRight, Flame, Heart, RefreshCw, RotateCcw, Star, X } from 'lucide-react';
 import type { CompleteLessonResult, CurriculumLesson, CurriculumQuestion } from '@/data/types';
 import {
   useCompleteLessonMutation,
@@ -26,6 +26,7 @@ import { SentenceBuilderStep } from './steps/SentenceBuilderStep';
 import { MatchDropStep } from './steps/MatchDropStep';
 import { MultipleChoiceStep } from './steps/MultipleChoiceStep';
 import { ListeningStep } from './steps/ListeningStep';
+import { SpeakingStep, type SpeakingStepPayload } from './steps/SpeakingStep';
 import { FeedbackSheet, type FeedbackState } from './FeedbackSheet';
 import { CompletionScreen } from './CompletionScreen';
 
@@ -33,10 +34,123 @@ interface LessonPlayerProps {
   lesson: CurriculumLesson;
 }
 
+type ActiveStepPayload = CurriculumQuestion['payload'] | SpeakingStepPayload;
+
 interface QueuedStep {
   instanceKey: string;
-  question: CurriculumQuestion;
+  questionId: string;
+  payload: ActiveStepPayload;
   isRetry: boolean;
+  isReverseGenerated?: boolean;
+}
+
+function buildSpeakingStep(lesson: CurriculumLesson): QueuedStep | null {
+  const intro = lesson.questions.find((q) => q.payload.type === 'intro');
+  if (intro && intro.payload.type === 'intro') {
+    const target = intro.payload.exampleTl || intro.payload.tagalog.split('/')[0]?.trim() || '';
+    const meaning = intro.payload.exampleId || intro.payload.indonesian;
+    if (target && meaning) {
+      return {
+        instanceKey: `${lesson.id}-speaking-auto`,
+        questionId: `${lesson.id}-speaking-auto`,
+        isRetry: false,
+        payload: {
+          type: 'speaking',
+          prompt: 'Ucapkan kalimat ini dengan suara lantang!',
+          indonesianMeaning: meaning,
+          targetTagalog: target,
+          syllables: intro.payload.exampleTl ? undefined : intro.payload.syllables,
+          explanation: `Bagus! “${target}” berarti “${meaning}”.`,
+        },
+      };
+    }
+  }
+
+  const listening = lesson.questions.find((q) => q.payload.type === 'listening');
+  if (listening && listening.payload.type === 'listening') {
+    return {
+      instanceKey: `${lesson.id}-speaking-auto`,
+      questionId: `${lesson.id}-speaking-auto`,
+      isRetry: false,
+      payload: {
+        type: 'speaking',
+        prompt: 'Sekarang giliranmu mengucapkan!',
+        indonesianMeaning: listening.payload.meaningId,
+        targetTagalog: listening.payload.audioTl,
+        explanation: `Bagus! “${listening.payload.audioTl}” berarti “${listening.payload.meaningId}”.`,
+      },
+    };
+  }
+
+  return null;
+}
+
+function buildReverseMcqFromIntros(lesson: CurriculumLesson): QueuedStep[] {
+  const intros = lesson.questions
+    .map((q) => q.payload)
+    .filter((p): p is Extract<CurriculumQuestion['payload'], { type: 'intro' }> => p.type === 'intro');
+
+  if (intros.length < 2) return [];
+
+  return intros.slice(0, 2).map((target, idx) => {
+    const distractors = intros
+      .filter((other) => other.tagalog !== target.tagalog)
+      .slice(0, 3);
+    const pool = [target, ...distractors];
+    // Deterministic reorder supaya jawaban benar tidak selalu di A
+    const ordered = [...pool].sort((a, b) => {
+      const ha = (a.tagalog.charCodeAt(0) * 17 + idx * 13) % 41;
+      const hb = (b.tagalog.charCodeAt(0) * 17 + idx * 13) % 41;
+      return ha - hb;
+    });
+
+    const targetClean = target.tagalog.split('/')[0]?.split('&')[0]?.trim() || target.tagalog;
+
+    return {
+      instanceKey: `${lesson.id}-rev-mcq-${idx}`,
+      questionId: `${lesson.id}-rev-mcq-${idx}`,
+      isRetry: false,
+      isReverseGenerated: true,
+      payload: {
+        type: 'multiple_choice',
+        prompt: `Apa Bahasa Tagalog dari “${target.indonesian}”?`,
+        options: ordered.map((item, oi) => {
+          const cleanTl = item.tagalog.split('/')[0]?.split('&')[0]?.trim() || item.tagalog;
+          return {
+            id: `rev-opt-${idx}-${oi}`,
+            label: cleanTl,
+            sublabel: item.syllables,
+            audioTl: cleanTl,
+          };
+        }),
+        correctOptionId: `rev-opt-${idx}-${ordered.findIndex((o) => o.tagalog === target.tagalog)}`,
+        explanation: `“${target.indonesian}” dalam Bahasa Tagalog adalah “${targetClean}”.`,
+      },
+    };
+  });
+}
+
+function buildLessonQueue(lesson: CurriculumLesson, reverseMode: boolean): QueuedStep[] {
+  const base: QueuedStep[] = lesson.questions.map((q) => ({
+    instanceKey: q.id,
+    questionId: q.id,
+    payload: q.payload,
+    isRetry: false,
+  }));
+
+  if (reverseMode) {
+    const revMcqs = buildReverseMcqFromIntros(lesson);
+    base.splice(Math.min(2, base.length), 0, ...revMcqs);
+  }
+
+  const speakingStep = buildSpeakingStep(lesson);
+  if (speakingStep) {
+    // Sisipkan setelah intro pertama atau menjelang akhir agar alur tetap nyaman
+    const insertAt = Math.min(base.length, Math.max(1, base.length - 1));
+    base.splice(insertAt, 0, speakingStep);
+  }
+
+  return base;
 }
 
 const CHEER_WORDS = ['Magaling!', 'Ang galing!', 'Tama! Tepat!', 'Mahusay!', 'Tuloy-tuloy!'];
@@ -55,14 +169,11 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
   const refillHeartsMutation = useRefillHeartsMutation();
   const completeMutation = useCompleteLessonMutation();
 
+  const [reverseMode, setReverseMode] = useState(false);
+
   const initialQueue = useMemo<QueuedStep[]>(
-    () =>
-      lesson.questions.map((q) => ({
-        instanceKey: q.id,
-        question: q,
-        isRetry: false,
-      })),
-    [lesson.questions],
+    () => buildLessonQueue(lesson, reverseMode),
+    [lesson, reverseMode],
   );
 
   const [queue, setQueue] = useState<QueuedStep[]>(initialQueue);
@@ -70,6 +181,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [assembledWords, setAssembledWords] = useState<string[]>([]);
   const [allPairsMatched, setAllPairsMatched] = useState(false);
+  const [speakingPassed, setSpeakingPassed] = useState(false);
 
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [shakeTrigger, setShakeTrigger] = useState(0);
@@ -88,19 +200,18 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
 
   const progressFillRef = useRef<HTMLDivElement | null>(null);
 
-  const resetLessonSession = () => {
+  const resetLessonSession = (nextReverse = reverseMode) => {
     stopSpeech();
-    setQueue(
-      lesson.questions.map((q) => ({
-        instanceKey: `${q.id}-${Date.now()}`,
-        question: q,
-        isRetry: false,
-      })),
-    );
+    const built = buildLessonQueue(lesson, nextReverse).map((s) => ({
+      ...s,
+      instanceKey: `${s.questionId}-${Date.now()}`,
+    }));
+    setQueue(built);
     setStepIndex(0);
     setSelectedOptionId(null);
     setAssembledWords([]);
     setAllPairsMatched(false);
+    setSpeakingPassed(false);
     setFeedback(null);
     setFirstTryCorrect(0);
     setFirstTryTotal(0);
@@ -116,6 +227,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
     setSelectedOptionId(null);
     setAssembledWords([]);
     setAllPairsMatched(false);
+    setSpeakingPassed(false);
     setFeedback(null);
     setFirstTryCorrect(0);
     setFirstTryTotal(0);
@@ -128,7 +240,6 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
 
   const totalSteps = queue.length;
   const currentQueued = queue[stepIndex];
-  const currentQuestion = currentQueued?.question;
   const hearts = stats?.hearts ?? 5;
   const outOfHearts = hearts <= 0 && !completionResult;
 
@@ -157,18 +268,19 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
         firstTryAccuracy={firstTryAccuracy}
         maxCombo={maxCombo}
         result={completionResult}
-        onRetryPerfect={resetLessonSession}
+        onRetryPerfect={() => resetLessonSession(reverseMode)}
       />
     );
   }
 
-  if (!currentQuestion || !currentQueued) return null;
+  if (!currentQueued) return null;
 
-  const payload = currentQuestion.payload;
+  const payload = currentQueued.payload;
   const isIntro = payload.type === 'intro';
+  const isSpeaking = payload.type === 'speaking';
 
   const canCheck = (() => {
-    if (isIntro) return true;
+    if (isIntro || isSpeaking) return true;
     if (payload.type === 'multiple_choice') return Boolean(selectedOptionId);
     if (payload.type === 'sentence_builder' || payload.type === 'listening') {
       return assembledWords.length > 0;
@@ -184,6 +296,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
     setSelectedOptionId(null);
     setAssembledWords([]);
     setAllPairsMatched(false);
+    setSpeakingPassed(false);
 
     if (stepIndex + 1 < queue.length) {
       setStepIndex((prev) => prev + 1);
@@ -202,6 +315,26 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
   const handlePrimaryCheck = () => {
     if (isIntro) {
       playClickSfx();
+      void advanceToNextStep();
+      return;
+    }
+
+    if (isSpeaking) {
+      playClickSfx();
+      if (speakingPassed) {
+        const nextCombo = combo + 1;
+        setCombo(nextCombo);
+        setMaxCombo((m) => Math.max(m, nextCombo));
+        playComboSfx(nextCombo);
+        confetti({
+          particleCount: 22,
+          spread: 55,
+          startVelocity: 24,
+          scalar: 0.85,
+          origin: { y: 0.78 },
+          colors: ['#16A34A', '#FCD116', '#0038A8', '#CE1126'],
+        });
+      }
       void advanceToNextStep();
       return;
     }
@@ -269,9 +402,11 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
       setQueue((prev) => [
         ...prev,
         {
-          instanceKey: `${currentQuestion.id}-retry-${prev.length}`,
-          question: currentQuestion,
+          instanceKey: `${currentQueued.questionId}-retry-${prev.length}`,
+          questionId: currentQueued.questionId,
+          payload: currentQueued.payload,
           isRetry: true,
+          isReverseGenerated: currentQueued.isReverseGenerated,
         },
       ]);
 
@@ -364,7 +499,31 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
       </AnimatePresence>
 
       {/* Konten Langkah Kuis */}
-      <main className="mx-auto max-w-3xl px-3.5 pt-5 sm:px-6 sm:pt-8">
+      <main className="mx-auto max-w-3xl px-3.5 pt-4 sm:px-6 sm:pt-6">
+        {/* Toggle Arah Latihan: Campuran vs Balik Indonesia -> Tagalog */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <span className="font-heading text-xs font-extrabold text-slate-500">
+            {lesson.title}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !reverseMode;
+              playClickSfx();
+              setReverseMode(next);
+              resetLessonSession(next);
+            }}
+            className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border-2 border-b-[3px] px-3.5 py-1 font-heading text-xs font-extrabold transition-colors ${
+              reverseMode
+                ? 'border-[#D97706] bg-[#FCD116] text-slate-950'
+                : 'border-[#E7E0CC] bg-white text-[#0038A8] hover:bg-[#EAF1FF]'
+            }`}
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            <span>{reverseMode ? 'Mode Balik: ID → TL (Aktif)' : 'Balik: ID → TL'}</span>
+          </button>
+        </div>
+
         {currentQueued.isRetry && (
           <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-[#F59E0B]/40 bg-[#FFF6D6] px-3 py-1 font-heading text-xs font-extrabold text-amber-800">
             <RotateCcw className="h-3.5 w-3.5" />
@@ -403,6 +562,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
                 <MatchDropStep
                   payload={payload}
                   disabled={Boolean(feedback)}
+                  reverse={reverseMode}
                   onAllMatchedChange={setAllPairsMatched}
                 />
               )}
@@ -412,6 +572,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
                   payload={payload}
                   selectedOptionId={selectedOptionId}
                   disabled={Boolean(feedback)}
+                  isReverse={currentQueued.isReverseGenerated}
                   onSelectOption={setSelectedOptionId}
                 />
               )}
@@ -422,6 +583,13 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
                   disabled={Boolean(feedback)}
                   revealTranscript={Boolean(feedback)}
                   onChangeAnswer={setAssembledWords}
+                />
+              )}
+
+              {payload.type === 'speaking' && (
+                <SpeakingStep
+                  payload={payload}
+                  onPassed={() => setSpeakingPassed(true)}
                 />
               )}
             </motion.div>
@@ -438,17 +606,27 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
             <p className="hidden text-xs font-semibold text-slate-500 sm:block">
               {isIntro
-                ? 'Dengarkan pelafalan asli Filipina 1.0x & 0.6x sebelum lanjut.'
-                : 'Jawab benar semua di percobaan pertama untuk raih skor 100%!'}
+                ? 'Dengarkan suara asli Filipina atau coba ucapkan sebelum lanjut.'
+                : isSpeaking
+                  ? speakingPassed
+                    ? 'Pelafalanmu tepat! Tekan Lanjutkan.'
+                    : 'Tekan mikrofon untuk berlatih bicara, atau lewati jika sedang tidak bisa bicara.'
+                  : 'Jawab benar semua di percobaan pertama untuk raih skor 100%!'}
             </p>
             <Button
-              variant={isIntro ? 'primary' : 'success'}
+              variant={isIntro ? 'primary' : isSpeaking ? (speakingPassed ? 'success' : 'secondary') : 'success'}
               size="lg"
               disabled={!canCheck || completeMutation.isPending}
               onClick={handlePrimaryCheck}
               className="w-full sm:w-auto sm:min-w-[210px] ml-auto"
             >
-              {isIntro ? 'Mengerti, Lanjut' : 'Periksa Jawaban'}
+              {isIntro
+                ? 'Mengerti, Lanjut'
+                : isSpeaking
+                  ? speakingPassed
+                    ? 'Lanjutkan'
+                    : 'Lewati Bicara'
+                  : 'Periksa Jawaban'}
             </Button>
           </div>
         </div>

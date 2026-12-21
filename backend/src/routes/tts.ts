@@ -28,7 +28,7 @@ export async function synthesizeFilipinoNeuralMp3(
   );
 
   const { audioStream } = tts.toStream(cleaned, {
-    rate: slow ? '-38%' : '-4%',
+    rate: slow ? '-32%' : '0%',
   });
 
   const chunks: Buffer[] = [];

@@ -25,7 +25,7 @@ export default async function handler(
     const tts = new MsEdgeTTS();
     await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
     const { audioStream } = tts.toStream(text, {
-      rate: slow ? '-38%' : '-4%',
+      rate: slow ? '-32%' : '0%',
     });
     const chunks: Buffer[] = [];
     for await (const chunk of audioStream) {

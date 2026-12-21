@@ -1,7 +1,7 @@
 import { Ear } from 'lucide-react';
 import type { ListeningPayload } from '@/data/types';
 import { AudioSpeaker } from '@/components/AudioSpeaker';
-import { Card } from '@/components/ui/card';
+import { Mascot } from '@/components/Mascot';
 import { WordBlockAssembler } from './WordBlockAssembler';
 
 interface ListeningStepProps {
@@ -18,39 +18,50 @@ export function ListeningStep({
   onChangeAnswer,
 }: ListeningStepProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="space-y-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#F59E0B]/30 bg-[#FFF6D6] px-3 py-1 text-xs font-heading font-extrabold uppercase tracking-wider text-amber-800">
+        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#D97706]/50 bg-[#FFF6D6] px-3.5 py-1 font-heading text-xs font-extrabold text-amber-900">
           <Ear className="h-3.5 w-3.5" />
           Latihan Mendengar
         </span>
-        <h2 className="font-heading text-2xl font-extrabold text-slate-900 sm:text-3xl">
+        <h2 className="font-heading text-2xl font-extrabold leading-tight text-slate-900 sm:text-3xl">
           {payload.prompt}
         </h2>
       </div>
 
-      <Card className="flex flex-col items-center justify-center gap-4 bg-white p-6 text-center sm:flex-row sm:justify-between sm:text-left">
-        <div className="flex items-center gap-4">
-          <AudioSpeaker
-            text={payload.audioTl}
-            size="lg"
-            label="Putar Ucapan"
-            autoPlayOnMount
+      {/* Panggung Audio Biru Filipina dengan Pola Sinar Matahari */}
+      <div className="chamfer pat-rays relative overflow-hidden border-2 border-b-[6px] border-[#002B80] bg-[#0038A8] p-5 text-white sm:p-7">
+        <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
+          <div className="flex flex-col items-center gap-3 sm:items-start">
+            <AudioSpeaker
+              text={payload.audioTl}
+              size="lg"
+              label="Putar Ucapan"
+              autoPlayOnMount
+            />
+            {revealTranscript ? (
+              <div className="rounded-2xl border-2 border-white/30 bg-white/15 px-4 py-2 text-left">
+                <p className="font-heading text-lg font-extrabold text-[#FCD116]">
+                  {payload.audioTl}
+                </p>
+                <p className="text-xs font-semibold text-white/90">Arti: “{payload.meaningId}”</p>
+              </div>
+            ) : (
+              <p className="text-xs sm:text-sm font-semibold text-white/90 text-center sm:text-left">
+                Ketuk tombol kura-kura (0.6x) untuk mendengar tiap suku kata lebih pelan.
+              </p>
+            )}
+          </div>
+
+          <Mascot
+            who="sari"
+            mood={revealTranscript ? 'cheer' : 'think'}
+            size={84}
+            interactive
+            className="shrink-0"
           />
         </div>
-        <div className="text-sm text-slate-500">
-          {revealTranscript ? (
-            <div className="rounded-2xl border-2 border-[#16A34A]/30 bg-[#F0FDF4] px-4 py-2 text-left">
-              <p className="font-heading font-bold text-[#16A34A]">{payload.audioTl}</p>
-              <p className="text-xs text-slate-600">Arti: “{payload.meaningId}”</p>
-            </div>
-          ) : (
-            <p className="font-medium">
-              Gunakan tombol <strong>kura-kura (0.6x)</strong> bila ingin mendengar tiap suku kata.
-            </p>
-          )}
-        </div>
-      </Card>
+      </div>
 
       <WordBlockAssembler
         wordBank={payload.wordBank}

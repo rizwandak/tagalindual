@@ -14,33 +14,40 @@ import {
 import { CheckCircle2, GripVertical, Volume2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { MatchDropPayload, MatchPair } from '@/data/types';
+import { Mascot } from '@/components/Mascot';
 import { speakTagalog } from '@/audio/speech';
-import { playClickSfx, playCorrectSfx, playWrongSfx } from '@/audio/sfx';
+import { playCorrectSfx, playDropSfx, playPopSfx, playWrongSfx } from '@/audio/sfx';
 import { cn } from '@/lib/utils';
 
-function DraggableTagalogCard({
+function DraggableSourceCard({
   pair,
+  label,
+  sublabel,
+  speakText,
   isSelected,
   isMatched,
   disabled,
   onSelect,
 }: {
   pair: MatchPair;
+  label: string;
+  sublabel?: string;
+  speakText?: string;
   isSelected: boolean;
   isMatched: boolean;
   disabled?: boolean;
   onSelect: () => void;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `tl-${pair.id}`,
-    data: { pair },
+    id: `src-${pair.id}`,
+    data: { pair, label, speakText },
     disabled: disabled || isMatched,
   });
 
   if (isMatched) {
     return (
-      <div className="min-h-[58px] flex items-center justify-between rounded-2xl border-2 border-[#16A34A]/40 bg-[#F0FDF4] px-4 py-3 text-[#16A34A] opacity-75">
-        <span className="font-heading font-bold line-through">{pair.tagalog}</span>
+      <div className="min-h-[60px] flex items-center justify-between rounded-2xl border-2 border-[#16A34A]/40 bg-[#F0FDF4] px-4 py-3 text-[#16A34A] opacity-80">
+        <span className="font-heading font-extrabold line-through">{label}</span>
         <CheckCircle2 className="h-5 w-5" />
       </div>
     );
@@ -55,44 +62,46 @@ function DraggableTagalogCard({
       {...attributes}
       {...listeners}
       className={cn(
-        'w-full min-h-[58px] flex items-center justify-between gap-2 rounded-2xl border-2 border-b-4 px-4 py-3 text-left font-heading font-bold transition-all select-none touch-none cursor-grab active:cursor-grabbing',
+        'sheen w-full min-h-[60px] flex items-center justify-between gap-2 rounded-2xl border-2 border-b-[5px] px-4 py-3 text-left font-heading font-extrabold transition-all select-none touch-none cursor-grab active:cursor-grabbing',
         isSelected
-          ? 'border-[#0038A8] bg-[#EAF1FF] text-[#0038A8]'
-          : 'border-[#E7E0CC] bg-white text-slate-900 hover:border-slate-300 hover:bg-[#FFFDF6]',
+          ? 'border-[#D97706] bg-[#FFF6D6] text-slate-950 ring-4 ring-[#FCD116]/35'
+          : 'border-[#E7E0CC] bg-white text-slate-900 hover:border-[#0038A8]/40 hover:bg-[#EAF1FF]/40',
         isDragging && 'opacity-30',
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
         <GripVertical className="h-4 w-4 text-slate-400 shrink-0" />
         <div className="min-w-0">
-          <span className="text-sm sm:text-base break-words leading-snug">{pair.tagalog}</span>
-          {pair.syllables && (
-            <span className="ml-1.5 text-xs font-medium text-slate-400">({pair.syllables})</span>
+          <span className="text-sm sm:text-base break-words leading-snug">{label}</span>
+          {sublabel && (
+            <span className="ml-1.5 text-xs font-semibold text-slate-500">({sublabel})</span>
           )}
         </div>
       </div>
-      <Volume2 className="h-4 w-4 text-[#0038A8] shrink-0" />
+      {speakText && <Volume2 className="h-4 w-4 text-[#0038A8] shrink-0" />}
     </button>
   );
 }
 
-function DroppableIndonesianSlot({
+function DroppableTargetSlot({
   pair,
-  matchedTagalog,
+  label,
+  matchedLabel,
   isShaking,
   canTapMatch,
   onTapTarget,
 }: {
   pair: MatchPair;
-  matchedTagalog: string | null;
+  label: string;
+  matchedLabel: string | null;
   isShaking: boolean;
   canTapMatch: boolean;
   onTapTarget: () => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({
-    id: `id-${pair.id}`,
+    id: `tgt-${pair.id}`,
     data: { pair },
-    disabled: Boolean(matchedTagalog),
+    disabled: Boolean(matchedLabel),
   });
 
   return (
@@ -101,34 +110,34 @@ function DroppableIndonesianSlot({
       animate={isShaking ? { x: [0, -8, 8, -6, 6, 0] } : { x: 0 }}
       transition={{ duration: 0.35 }}
       onClick={() => {
-        if (!matchedTagalog && canTapMatch) onTapTarget();
+        if (!matchedLabel && canTapMatch) onTapTarget();
       }}
       className={cn(
-        'min-h-[58px] flex flex-col justify-center rounded-2xl border-2 px-4 py-2.5 transition-all',
-        matchedTagalog
-          ? 'border-[#16A34A] border-b-4 bg-[#F0FDF4]'
+        'min-h-[60px] flex flex-col justify-center rounded-2xl border-2 px-4 py-2.5 transition-all',
+        matchedLabel
+          ? 'pat-banig-ink border-[#16A34A] border-b-[5px] bg-[#F0FDF4]'
           : isOver
             ? 'border-[#0038A8] border-dashed bg-[#EAF1FF] scale-[1.02] ring-2 ring-[#0038A8]/25'
             : canTapMatch
               ? 'border-[#0038A8]/50 border-dashed bg-[#FFFDF6] hover:bg-[#EAF1FF] cursor-pointer'
-              : 'border-[#CBD5E1] border-dashed bg-[#FFFDF6]',
+              : 'border-[#D9CFB2] border-dashed bg-white',
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0 font-sans text-sm sm:text-base font-semibold text-slate-700 break-words leading-snug">
-          {pair.indonesian}
+        <span className="min-w-0 font-heading text-sm sm:text-base font-extrabold text-slate-800 break-words leading-snug">
+          {label}
         </span>
-        {matchedTagalog ? (
+        {matchedLabel ? (
           <motion.span
             initial={{ scale: 0.85, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             className="inline-flex max-w-full items-center gap-1 rounded-xl bg-[#16A34A] px-2.5 py-1 font-heading text-xs font-extrabold text-white break-words"
           >
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-            <span className="break-words">{matchedTagalog}</span>
+            <span className="break-words">{matchedLabel}</span>
           </motion.span>
         ) : (
-          <span className="shrink-0 text-[11px] sm:text-xs font-semibold text-slate-400">
+          <span className="shrink-0 text-xs font-bold text-slate-400">
             {isOver ? 'Lepaskan!' : canTapMatch ? 'Ketuk sini' : 'Taruh sini'}
           </span>
         )}
@@ -140,16 +149,22 @@ function DroppableIndonesianSlot({
 interface MatchDropStepProps {
   payload: MatchDropPayload;
   disabled?: boolean;
+  reverse?: boolean;
   onAllMatchedChange: (allMatched: boolean) => void;
 }
 
-export function MatchDropStep({ payload, disabled, onAllMatchedChange }: MatchDropStepProps) {
+export function MatchDropStep({
+  payload,
+  disabled,
+  reverse = false,
+  onAllMatchedChange,
+}: MatchDropStepProps) {
   const [matchedIds, setMatchedIds] = useState<Record<string, string>>({});
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
-  const [activePair, setActivePair] = useState<MatchPair | null>(null);
+  const [activeLabel, setActiveLabel] = useState<string | null>(null);
   const [shakingTargetId, setShakingTargetId] = useState<string | null>(null);
+  const [lastResult, setLastResult] = useState<'idle' | 'ok' | 'miss'>('idle');
 
-  // Acak urutan kolom kanan agar tidak sejajar lurus dengan kolom kiri
   const rightColumn = useMemo(() => {
     return [...payload.pairs].sort((a, b) => {
       const ha = (a.indonesian.charCodeAt(0) * 29 + a.id.charCodeAt(a.id.length - 1)) % 89;
@@ -161,14 +176,18 @@ export function MatchDropStep({ payload, disabled, onAllMatchedChange }: MatchDr
   useEffect(() => {
     setMatchedIds({});
     setSelectedLeftId(null);
+    setLastResult('idle');
     onAllMatchedChange(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [payload.pairs]);
+  }, [payload.pairs, reverse]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 100, tolerance: 8 } }),
   );
+
+  const matchedCount = Object.keys(matchedIds).length;
+  const allDone = matchedCount === payload.pairs.length && payload.pairs.length > 0;
 
   const attemptMatch = (sourceId: string, targetId: string) => {
     const sourcePair = payload.pairs.find((p) => p.id === sourceId);
@@ -176,7 +195,11 @@ export function MatchDropStep({ payload, disabled, onAllMatchedChange }: MatchDr
 
     if (sourceId === targetId) {
       playCorrectSfx();
-      const next = { ...matchedIds, [targetId]: sourcePair.tagalog };
+      playDropSfx();
+      if (reverse) speakTagalog(sourcePair.tagalog, 'normal');
+      setLastResult('ok');
+      const matchedLabel = reverse ? sourcePair.indonesian : sourcePair.tagalog;
+      const next = { ...matchedIds, [targetId]: matchedLabel };
       setMatchedIds(next);
       setSelectedLeftId(null);
       if (Object.keys(next).length === payload.pairs.length) {
@@ -184,81 +207,100 @@ export function MatchDropStep({ payload, disabled, onAllMatchedChange }: MatchDr
       }
     } else {
       playWrongSfx();
+      setLastResult('miss');
       setShakingTargetId(targetId);
       window.setTimeout(() => setShakingTargetId(null), 420);
     }
   };
 
   const handleDragStart = (event: DragStartEvent) => {
-    const pair = event.active.data.current?.pair as MatchPair | undefined;
-    if (pair) {
-      setActivePair(pair);
-      playClickSfx();
-      speakTagalog(pair.tagalog, 'normal');
+    const data = event.active.data.current as { label?: string; speakText?: string } | undefined;
+    if (data?.label) {
+      setActiveLabel(data.label);
+      playPopSfx();
+      if (data.speakText) speakTagalog(data.speakText, 'normal');
     }
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
-    setActivePair(null);
+    setActiveLabel(null);
     const { active, over } = event;
     if (!over) return;
 
-    const sourceId = String(active.id).replace(/^tl-/, '');
-    const targetId = String(over.id).replace(/^id-/, '');
+    const sourceId = String(active.id).replace(/^src-/, '');
+    const targetId = String(over.id).replace(/^tgt-/, '');
     attemptMatch(sourceId, targetId);
   };
 
+  const mascotMood = allDone || lastResult === 'ok' ? 'cheer' : lastResult === 'miss' ? 'sad' : 'happy';
+
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <span className="inline-block rounded-full border-2 border-[#E7E0CC] bg-[#FFFDF6] px-3 py-1 text-xs font-heading font-extrabold uppercase tracking-wider text-[#0038A8]">
-          Match & Drop · Snap Magnetik
-        </span>
-        <h2 className="font-heading text-2xl font-extrabold text-slate-900 sm:text-3xl">
-          {payload.instruction}
-        </h2>
-        <p className="text-sm text-slate-500">
-          Seret kartu Tagalog di kiri ke kotak arti di kanan (atau ketuk kiri lalu ketuk kanan).
-        </p>
+    <div className="space-y-5">
+      <div className="flex items-end justify-between gap-3">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                'inline-block rounded-full border-2 px-3.5 py-1 font-heading text-xs font-extrabold',
+                reverse
+                  ? 'border-[#D97706]/50 bg-[#FFF6D6] text-amber-900'
+                  : 'border-[#0038A8]/25 bg-[#EAF1FF] text-[#0038A8]',
+              )}
+            >
+              {reverse ? 'Cocokkan · Indonesia → Tagalog' : 'Cocokkan Kartu · Drag & Drop'}
+            </span>
+            <span className="rounded-full border-2 border-[#16A34A]/30 bg-[#F0FDF4] px-3 py-1 font-heading text-xs font-extrabold text-[#15803D]">
+              {matchedCount}/{payload.pairs.length} cocok
+            </span>
+          </div>
+          <h2 className="font-heading text-2xl font-extrabold leading-tight text-slate-900 sm:text-3xl">
+            {reverse ? 'Pasangkan arti Bahasa Indonesia ke Tagalog' : payload.instruction}
+          </h2>
+        </div>
+
+        <Mascot who="juan" mood={mascotMood} size={68} interactive className="hidden sm:block" />
       </div>
 
-      <DndContext
-        sensors={sensors}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-      >
+      <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {/* Kolom Kiri: Kata Tagalog */}
           <div className="space-y-3">
-            <span className="block text-xs font-bold uppercase tracking-wider text-slate-400">
-              Kata Tagalog
+            <span className="block font-heading text-xs font-extrabold text-slate-500">
+              {reverse ? 'Bahasa Indonesia' : 'Kata Tagalog'}
             </span>
-            {payload.pairs.map((pair) => (
-              <DraggableTagalogCard
-                key={pair.id}
-                pair={pair}
-                isSelected={selectedLeftId === pair.id}
-                isMatched={Boolean(matchedIds[pair.id])}
-                disabled={disabled}
-                onSelect={() => {
-                  playClickSfx();
-                  speakTagalog(pair.tagalog, 'normal');
-                  setSelectedLeftId((prev) => (prev === pair.id ? null : pair.id));
-                }}
-              />
-            ))}
+            {payload.pairs.map((pair) => {
+              const label = reverse ? pair.indonesian : pair.tagalog;
+              const sublabel = reverse ? undefined : pair.syllables;
+              const speakText = reverse ? undefined : pair.tagalog;
+              return (
+                <DraggableSourceCard
+                  key={pair.id}
+                  pair={pair}
+                  label={label}
+                  sublabel={sublabel}
+                  speakText={speakText}
+                  isSelected={selectedLeftId === pair.id}
+                  isMatched={Boolean(matchedIds[pair.id])}
+                  disabled={disabled}
+                  onSelect={() => {
+                    playPopSfx();
+                    if (speakText) speakTagalog(speakText, 'normal');
+                    setSelectedLeftId((prev) => (prev === pair.id ? null : pair.id));
+                  }}
+                />
+              );
+            })}
           </div>
 
-          {/* Kolom Kanan: Arti Bahasa Indonesia */}
           <div className="space-y-3">
-            <span className="block text-xs font-bold uppercase tracking-wider text-slate-400">
-              Arti Bahasa Indonesia
+            <span className="block font-heading text-xs font-extrabold text-slate-500">
+              {reverse ? 'Kata Tagalog' : 'Arti Bahasa Indonesia'}
             </span>
             {rightColumn.map((pair) => (
-              <DroppableIndonesianSlot
+              <DroppableTargetSlot
                 key={pair.id}
                 pair={pair}
-                matchedTagalog={matchedIds[pair.id] ?? null}
+                label={reverse ? pair.tagalog : pair.indonesian}
+                matchedLabel={matchedIds[pair.id] ?? null}
                 isShaking={shakingTargetId === pair.id}
                 canTapMatch={Boolean(selectedLeftId)}
                 onTapTarget={() => {
@@ -270,10 +312,10 @@ export function MatchDropStep({ payload, disabled, onAllMatchedChange }: MatchDr
         </div>
 
         <DragOverlay>
-          {activePair ? (
-            <div className="min-h-[56px] inline-flex items-center gap-2 rounded-2xl border-2 border-[#002B80] border-b-4 bg-[#0038A8] px-5 py-3 font-heading text-base font-bold text-white shadow-2xl scale-105">
+          {activeLabel ? (
+            <div className="sheen min-h-[56px] inline-flex items-center gap-2 rounded-2xl border-2 border-b-[5px] border-[#002B80] bg-[#0038A8] px-5 py-3 font-heading text-base font-extrabold text-[#FCD116] shadow-2xl scale-105">
               <GripVertical className="h-4 w-4 opacity-70" />
-              <span>{activePair.tagalog}</span>
+              <span>{activeLabel}</span>
             </div>
           ) : null}
         </DragOverlay>

@@ -2,16 +2,19 @@ import { API_BASE_URL } from '@/api/client';
 
 export type SpeechRateMode = 'normal' | 'slow';
 export type FilipinoVoiceGender = 'female' | 'male';
+export type SpeechSource = 'neural' | 'browser';
 
 export interface ActiveSpeechState {
   text: string;
   mode: SpeechRateMode;
+  source?: SpeechSource;
 }
 
 type SpeechListener = (state: ActiveSpeechState | null) => void;
 
 const listeners = new Set<SpeechListener>();
 let activeState: ActiveSpeechState | null = null;
+let lastSpeechSource: SpeechSource | null = null;
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let fallbackTimer: number | null = null;
 let currentAudio: HTMLAudioElement | null = null;
@@ -157,6 +160,25 @@ function speakWithBrowserFallback(cleaned: string, mode: SpeechRateMode, seq: nu
   }
 }
 
+async function fetchFromEndpoint(url: string, timeoutMs = 12000): Promise<string> {
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('audio')) {
+      throw new Error('Response bukan audio MP3');
+    }
+    const blob = await res.blob();
+    if (blob.size < 200) throw new Error('Audio kosong');
+    return URL.createObjectURL(blob);
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+  }
+}
+
 async function fetchNeuralBlobUrl(
   text: string,
   mode: SpeechRateMode,
@@ -166,33 +188,27 @@ async function fetchNeuralBlobUrl(
   const cached = blobUrlCache.get(key);
   if (cached) return cached;
 
-  const base = API_BASE_URL ? `${API_BASE_URL}/api/tts` : '/api/tts';
   const params = new URLSearchParams({
     text,
     slow: mode === 'slow' ? '1' : '0',
     voice: gender,
   });
 
-  const controller = new AbortController();
-  const timeoutId = globalThis.setTimeout(() => controller.abort(), 5000);
+  const candidates = API_BASE_URL
+    ? [`${API_BASE_URL}/api/tts?${params.toString()}`, `/api/tts?${params.toString()}`]
+    : [`/api/tts?${params.toString()}`];
 
-  try {
-    const res = await fetch(`${base}?${params.toString()}`, {
-      signal: controller.signal,
-    });
-    if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('audio')) {
-      throw new Error('Response bukan audio MP3');
+  let lastErr: unknown = null;
+  for (const endpoint of candidates) {
+    try {
+      const url = await fetchFromEndpoint(endpoint, 12000);
+      blobUrlCache.set(key, url);
+      return url;
+    } catch (err) {
+      lastErr = err;
     }
-    const blob = await res.blob();
-    if (blob.size < 200) throw new Error('Audio kosong');
-    const url = URL.createObjectURL(blob);
-    blobUrlCache.set(key, url);
-    return url;
-  } finally {
-    globalThis.clearTimeout(timeoutId);
   }
+  throw lastErr ?? new Error('TTS unavailable');
 }
 
 /**
@@ -219,6 +235,9 @@ export function speakTagalog(text: string, mode: SpeechRateMode = 'normal') {
       const blobUrl = await fetchNeuralBlobUrl(cleaned, mode, gender);
       if (mySeq !== playSeq) return;
 
+      lastSpeechSource = 'neural';
+      notify({ text: text.trim(), mode, source: 'neural' });
+
       const audio = new Audio(blobUrl);
       currentAudio = audio;
 
@@ -232,6 +251,8 @@ export function speakTagalog(text: string, mode: SpeechRateMode = 'normal') {
       audio.onerror = () => {
         if (mySeq === playSeq) {
           currentAudio = null;
+          lastSpeechSource = 'browser';
+          notify({ text: text.trim(), mode, source: 'browser' });
           speakWithBrowserFallback(cleaned, mode, mySeq);
         }
       };
@@ -239,6 +260,8 @@ export function speakTagalog(text: string, mode: SpeechRateMode = 'normal') {
       await audio.play();
     } catch {
       if (mySeq === playSeq) {
+        lastSpeechSource = 'browser';
+        notify({ text: text.trim(), mode, source: 'browser' });
         speakWithBrowserFallback(cleaned, mode, mySeq);
       }
     }
@@ -255,4 +278,8 @@ export function subscribeSpeechState(listener: SpeechListener): () => void {
 
 export function getActiveSpeechState(): ActiveSpeechState | null {
   return activeState;
+}
+
+export function getLastSpeechSource(): SpeechSource | null {
+  return lastSpeechSource;
 }

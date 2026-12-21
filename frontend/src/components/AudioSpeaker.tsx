@@ -39,6 +39,8 @@ export function AudioSpeaker({
 
   const isPlayingNormal = speech?.text === text.trim() && speech?.mode === 'normal';
   const isPlayingSlow = speech?.text === text.trim() && speech?.mode === 'slow';
+  const isFallback =
+    speech?.text === text.trim() && speech?.source === 'browser';
 
   const mainSizes = {
     sm: 'min-h-[48px] min-w-[48px] px-3 rounded-xl',
@@ -53,7 +55,7 @@ export function AudioSpeaker({
   }[size];
 
   return (
-    <div className={cn('inline-flex items-center gap-2.5', className)}>
+    <div className={cn('inline-flex flex-wrap items-center gap-2.5', className)}>
       {/* Tombol Speaker Utama (1.0x) */}
       <motion.button
         type="button"
@@ -65,7 +67,7 @@ export function AudioSpeaker({
         aria-label={`Dengarkan pelafalan normal: ${text}`}
         title="Putar suara normal (1.0x)"
         className={cn(
-          'inline-flex items-center justify-center gap-2.5 bg-[#0038A8] text-white border-2 border-[#002B80] border-b-4 hover:bg-[#002B80] active:translate-y-[2px] active:border-b-2 font-heading font-bold transition-colors cursor-pointer select-none',
+          'sheen inline-flex items-center justify-center gap-2.5 bg-[#0038A8] text-white border-2 border-[#002B80] border-b-4 hover:bg-[#002B80] active:translate-y-[2px] active:border-b-2 font-heading font-extrabold transition-colors cursor-pointer select-none',
           mainSizes,
         )}
       >
@@ -111,6 +113,15 @@ export function AudioSpeaker({
           <Turtle className={cn('h-5 w-5', isPlayingSlow && 'animate-bounce text-[#0038A8]')} />
           <span className="hidden sm:inline">0.6x</span>
         </motion.button>
+      )}
+
+      {isFallback && (
+        <span
+          title="Server suara neural belum terjangkau, memakai suara bawaan perangkat."
+          className="rounded-full border border-[#D97706]/40 bg-[#FFF6D6] px-2.5 py-0.5 font-heading text-[11px] font-bold text-amber-900"
+        >
+          Suara perangkat
+        </span>
       )}
     </div>
   );
