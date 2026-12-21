@@ -103,9 +103,9 @@ export function AudioSpeaker({
           aria-label={`Dengarkan pelafalan lambat (0.6x): ${text}`}
           title="Putar lambat per suku kata (0.6x)"
           className={cn(
-            'inline-flex items-center justify-center gap-1.5 bg-white text-[#0038A8] border-2 border-[#E2E8F0] border-b-4 hover:bg-[#EFF6FF] hover:border-[#0038A8]/40 active:translate-y-[2px] active:border-b-2 font-heading font-bold text-xs transition-colors cursor-pointer select-none',
+            'inline-flex items-center justify-center gap-1.5 bg-white text-[#0038A8] border-2 border-[#E7E0CC] border-b-4 hover:bg-[#EAF1FF] hover:border-[#0038A8]/40 active:translate-y-[2px] active:border-b-2 font-heading font-bold text-xs transition-colors cursor-pointer select-none',
             slowSizes,
-            isPlayingSlow && 'border-[#0038A8] bg-[#EFF6FF]',
+            isPlayingSlow && 'border-[#0038A8] bg-[#EAF1FF]',
           )}
         >
           <Turtle className={cn('h-5 w-5', isPlayingSlow && 'animate-bounce text-[#0038A8]')} />

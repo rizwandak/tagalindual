@@ -20,7 +20,7 @@ export function ListeningStep({
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#F59E0B]/30 bg-[#FFFBEB] px-3 py-1 text-xs font-heading font-extrabold uppercase tracking-wider text-amber-800">
+        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#F59E0B]/30 bg-[#FFF6D6] px-3 py-1 text-xs font-heading font-extrabold uppercase tracking-wider text-amber-800">
           <Ear className="h-3.5 w-3.5" />
           Latihan Mendengar
         </span>

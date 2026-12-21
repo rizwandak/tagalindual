@@ -12,11 +12,13 @@ import {
   Sun,
   UserRound,
   Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { useRefillHeartsMutation, useUserStatsQuery } from '@/api/queries';
 import { getStoredLearnerName } from '@/api/local';
-import { playClickSfx } from '@/audio/sfx';
+import { isSfxEnabled, playClickSfx, playRefillSfx, setSfxEnabled } from '@/audio/sfx';
+import { Mascot } from '@/components/Mascot';
 import {
   getPreferredVoiceGender,
   setPreferredVoiceGender,
@@ -33,6 +35,7 @@ export function TopBar() {
   const { canInstall, promptInstall } = usePwaInstall();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
   const [voiceGender, setVoiceGender] = useState<FilipinoVoiceGender>(() =>
     getPreferredVoiceGender(),
   );
@@ -52,7 +55,7 @@ export function TopBar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b-2 border-[#E2E8F0] bg-white/95 backdrop-blur-md">
+      <header className="glass sticky top-0 z-40">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
           {/* Kiri: Brand Logo */}
           <Link
@@ -86,7 +89,7 @@ export function TopBar() {
             {/* Api Streak */}
             <div
               title="Daily Streak"
-              className="flex h-9 sm:h-10 items-center gap-1 rounded-xl sm:rounded-2xl border-2 border-[#F59E0B]/30 bg-[#FFFBEB] px-2 sm:px-2.5"
+              className="flex h-10 items-center gap-1 rounded-2xl border-2 border-[#F59E0B]/30 bg-[#FFF6D6] px-2 sm:px-2.5"
             >
               <Flame
                 className={`h-4 w-4 shrink-0 ${
@@ -101,7 +104,7 @@ export function TopBar() {
             {/* Permata XP */}
             <div
               title="Total XP"
-              className="flex h-9 sm:h-10 items-center gap-1 rounded-xl sm:rounded-2xl border-2 border-[#0038A8]/20 bg-[#EFF6FF] px-2 sm:px-2.5"
+              className="flex h-10 items-center gap-1 rounded-2xl border-2 border-[#0038A8]/20 bg-[#EAF1FF] px-2 sm:px-2.5"
             >
               <Gem className="h-4 w-4 shrink-0 fill-[#FCD116] text-[#F59E0B]" />
               <span className="font-heading text-xs sm:text-sm font-extrabold text-[#0038A8]">
@@ -121,18 +124,12 @@ export function TopBar() {
                 }
               }}
               title={hearts < maxHearts ? 'Ketuk untuk isi ulang 5 nyawa gratis!' : 'Nyawa penuh'}
-              className="relative flex h-9 sm:h-10 items-center gap-1 rounded-xl sm:rounded-2xl border-2 border-[#CE1126]/25 bg-[#FEF2F2] px-2 sm:px-2.5 cursor-pointer hover:bg-red-100/70 transition-colors"
+              className="relative flex h-10 min-w-10 items-center justify-center gap-1 rounded-2xl border-2 border-[#CE1126]/25 bg-[#FEF2F2] px-2 sm:px-2.5 cursor-pointer hover:bg-red-100/70 transition-colors"
             >
               <Heart className="h-4 w-4 shrink-0 fill-[#CE1126] text-[#CE1126]" />
               <span className="font-heading text-xs sm:text-sm font-extrabold text-[#CE1126]">
                 {hearts}
               </span>
-              {hearts < maxHearts && (
-                <span
-                  className="absolute -right-1 -top-1 flex h-3 w-3 rounded-full bg-[#CE1126] ring-2 ring-white animate-ping"
-                  aria-hidden
-                />
-              )}
             </button>
 
             {/* Tombol Hamburger / Menu Interaktif */}
@@ -143,7 +140,7 @@ export function TopBar() {
                 setDrawerOpen(true);
               }}
               aria-label="Buka menu pengaturan & profil"
-              className="flex h-9 w-9 sm:h-10 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl border-2 border-[#E2E8F0] border-b-4 bg-[#F8FAFC] font-heading text-xs font-extrabold text-slate-700 hover:border-[#0038A8]/40 hover:bg-[#EFF6FF] hover:text-[#0038A8] active:translate-y-[1px] cursor-pointer"
+              className="flex h-10 w-10 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-2xl border-2 border-[#E7E0CC] border-b-4 bg-white font-heading text-xs font-extrabold text-slate-700 hover:border-[#0038A8]/40 hover:bg-[#EAF1FF] hover:text-[#0038A8] active:translate-y-[1px] cursor-pointer"
             >
               <Menu className="h-4 w-4 sm:h-4 sm:w-4 shrink-0 text-[#0038A8]" />
               <span className="hidden md:inline max-w-[96px] truncate">{learnerName}</span>
@@ -161,7 +158,7 @@ export function TopBar() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setDrawerOpen(false)}
-              className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px]"
+              className="fixed inset-0 z-50 bg-[#0B1B3F]/50"
             />
 
             <motion.aside
@@ -170,11 +167,11 @@ export function TopBar() {
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
               aria-label="Menu Tagalindual"
-              className="fixed inset-y-0 right-0 z-50 flex w-[86vw] max-w-sm flex-col justify-between overflow-y-auto border-l-2 border-[#E2E8F0] bg-white p-5 shadow-2xl"
+              className="fixed inset-y-0 right-0 z-50 flex w-[86vw] max-w-sm flex-col justify-between overflow-y-auto pat-banig-ink border-l-2 border-[#E7E0CC] bg-[#FFFDF6] p-5 shadow-2xl"
             >
               <div className="space-y-5">
                 {/* Drawer Header */}
-                <div className="flex items-center justify-between border-b-2 border-[#E2E8F0] pb-4">
+                <div className="flex items-center justify-between border-b-2 border-[#E7E0CC] pb-4">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#002B80] bg-[#0038A8] text-[#FCD116]">
                       <UserRound className="h-5 w-5" />
@@ -193,7 +190,7 @@ export function TopBar() {
                     type="button"
                     onClick={() => setDrawerOpen(false)}
                     aria-label="Tutup menu"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[#E2E8F0] text-slate-500 hover:bg-slate-100 cursor-pointer"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[#E7E0CC] text-slate-500 hover:bg-slate-100 cursor-pointer"
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -201,7 +198,7 @@ export function TopBar() {
 
                 {/* Ringkasan Statistik Pelajar */}
                 <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-2xl border-2 border-[#F59E0B]/30 bg-[#FFFBEB] p-2.5 text-center">
+                  <div className="rounded-2xl border-2 border-[#F59E0B]/30 bg-[#FFF6D6] p-2.5 text-center">
                     <Flame className="mx-auto h-5 w-5 fill-[#F59E0B] text-[#F59E0B]" />
                     <p className="mt-1 font-heading text-base font-extrabold text-amber-800">
                       {streak}
@@ -209,7 +206,7 @@ export function TopBar() {
                     <p className="text-[10px] font-bold text-amber-700/80">Hari Streak</p>
                   </div>
 
-                  <div className="rounded-2xl border-2 border-[#0038A8]/20 bg-[#EFF6FF] p-2.5 text-center">
+                  <div className="rounded-2xl border-2 border-[#0038A8]/20 bg-[#EAF1FF] p-2.5 text-center">
                     <Gem className="mx-auto h-5 w-5 fill-[#FCD116] text-[#F59E0B]" />
                     <p className="mt-1 font-heading text-base font-extrabold text-[#0038A8]">
                       {xp}
@@ -256,7 +253,7 @@ export function TopBar() {
                       className={`flex items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 px-3 py-2.5 font-heading text-xs font-extrabold transition-all cursor-pointer ${
                         voiceGender === 'female'
                           ? 'border-[#002B80] bg-[#0038A8] text-white'
-                          : 'border-[#E2E8F0] bg-[#F8FAFC] text-slate-700 hover:bg-slate-100'
+                          : 'border-[#E7E0CC] bg-[#FFFDF6] text-slate-700 hover:bg-slate-100'
                       }`}
                     >
                       <Volume2 className="h-4 w-4 shrink-0" />
@@ -269,7 +266,7 @@ export function TopBar() {
                       className={`flex items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 px-3 py-2.5 font-heading text-xs font-extrabold transition-all cursor-pointer ${
                         voiceGender === 'male'
                           ? 'border-[#002B80] bg-[#0038A8] text-white'
-                          : 'border-[#E2E8F0] bg-[#F8FAFC] text-slate-700 hover:bg-slate-100'
+                          : 'border-[#E7E0CC] bg-[#FFFDF6] text-slate-700 hover:bg-slate-100'
                       }`}
                     >
                       <Volume2 className="h-4 w-4 shrink-0" />
@@ -277,6 +274,30 @@ export function TopBar() {
                     </button>
                   </div>
                 </div>
+
+                {/* Efek suara: bisa dimatikan */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={sfxOn}
+                  onClick={() => {
+                    const next = !sfxOn;
+                    setSfxEnabled(next);
+                    setSfxOn(next);
+                    if (next) playRefillSfx();
+                  }}
+                  className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border-2 border-b-4 px-4 py-2.5 font-heading text-sm font-extrabold cursor-pointer ${
+                    sfxOn
+                      ? 'border-[#D97706] bg-[#FCD116] text-slate-950'
+                      : 'border-[#E7E0CC] bg-white text-slate-500'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    {sfxOn ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
+                    Efek Suara
+                  </span>
+                  <span>{sfxOn ? 'Nyala' : 'Mati'}</span>
+                </button>
 
                 {/* Navigasi & Aksi Cepat */}
                 <div className="space-y-2 pt-1">
@@ -333,9 +354,13 @@ export function TopBar() {
                 </div>
               </div>
 
-              <p className="mt-6 border-t border-[#E2E8F0] pt-3 text-center text-[11px] font-medium text-slate-400">
-                Tagalindual · Indonesia → Tagalog
-              </p>
+              <div className="mt-6 flex items-end justify-center gap-3 border-t border-[#E7E0CC] pt-4">
+                <Mascot who="sari" size={64} interactive />
+                <p className="pb-2 text-center text-[11px] font-semibold text-slate-500">
+                  Colek Sari &amp; Juan!
+                </p>
+                <Mascot who="juan" size={64} interactive />
+              </div>
             </motion.aside>
           </>
         )}

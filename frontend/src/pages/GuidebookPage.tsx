@@ -1,5 +1,6 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { ArrowLeft, BookOpen, Compass, Lightbulb, Play, Volume2 } from 'lucide-react';
+import { Mascot } from '@/components/Mascot';
 import { useCurriculumQuery } from '@/api/queries';
 import { TopBar } from '@/components/TopBar';
 import { AudioSpeaker } from '@/components/AudioSpeaker';
@@ -18,7 +19,7 @@ export function GuidebookPage() {
     unit?.lessons.find((l) => l.status === 'available') ?? unit?.lessons[0];
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="pat-doodle min-h-screen">
       <TopBar />
 
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
@@ -44,7 +45,7 @@ export function GuidebookPage() {
         </div>
 
         {isLoading ? (
-          <div className="h-64 animate-pulse rounded-3xl border-2 border-[#E2E8F0] bg-[#F8FAFC]" />
+          <div className="h-64 animate-pulse rounded-3xl border-2 border-[#E7E0CC] bg-white" />
         ) : !unit ? (
           <Card className="p-8 text-center">
             <h1 className="font-heading text-2xl font-extrabold text-slate-900">
@@ -57,8 +58,12 @@ export function GuidebookPage() {
         ) : (
           <div className="space-y-10">
             {/* Header Buku Panduan */}
-            <div className="rounded-3xl border-2 border-[#002B80] border-b-[6px] bg-[#0038A8] p-6 text-white sm:p-8">
-              <div className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-3 py-1 font-heading text-xs font-extrabold uppercase tracking-wider text-[#FCD116]">
+            <div className="chamfer pat-banig relative overflow-hidden border-2 border-b-[6px] border-[#002B80] bg-[#0038A8] p-6 pr-28 text-white sm:p-8 sm:pr-44">
+              <div className="absolute bottom-0 right-3 sm:right-8">
+                <Mascot who="sari" mood="think" size={84} interactive className="hidden sm:block" />
+                <Mascot who="sari" mood="think" size={64} interactive className="sm:hidden" />
+              </div>
+              <div className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-3 py-1 font-heading text-xs font-extrabold text-[#FCD116]">
                 <BookOpen className="h-4 w-4" />
                 Buku Panduan · {unit.badge}
               </div>
@@ -103,7 +108,7 @@ export function GuidebookPage() {
                             key={ex.tl}
                             type="button"
                             onClick={() => speakTagalog(cleanSpeech, 'normal')}
-                            className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-3 text-left hover:border-[#0038A8]/40 hover:bg-[#EFF6FF] transition-colors cursor-pointer"
+                            className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E7E0CC] bg-[#FFFDF6] px-3.5 py-3 text-left hover:border-[#0038A8]/40 hover:bg-[#EAF1FF] transition-colors cursor-pointer"
                           >
                             <div className="min-w-0">
                               <p className="font-heading text-sm font-extrabold text-slate-900 break-words">
@@ -129,8 +134,8 @@ export function GuidebookPage() {
                 Tabel Kosakata & Pelafalan ({unit.guidebook.vocabulary.length} Kata)
               </h2>
 
-              <div className="overflow-hidden rounded-3xl border-2 border-[#E2E8F0] bg-white">
-                <div className="divide-y-2 divide-[#E2E8F0]">
+              <div className="overflow-hidden rounded-3xl border-2 border-[#E7E0CC] bg-white">
+                <div className="divide-y-2 divide-[#E7E0CC]">
                   {unit.guidebook.vocabulary.map((item) => (
                     <div
                       key={item.tagalog}
@@ -141,7 +146,7 @@ export function GuidebookPage() {
                           <span className="font-heading text-base sm:text-lg font-extrabold text-slate-900 break-words">
                             {item.tagalog}
                           </span>
-                          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#0038A8]">
+                          <span className="text-[11px] sm:text-xs font-bold text-[#0038A8]">
                             [{item.syllables}]
                           </span>
                         </div>

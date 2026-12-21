@@ -70,8 +70,8 @@ function SortableWordChip({ item, zone, disabled, onTap }: SortableWordChipProps
       className={cn(
         'min-h-[48px] inline-flex items-center gap-1.5 rounded-2xl px-4 py-2.5 font-heading text-base font-bold select-none touch-none cursor-grab active:cursor-grabbing transition-colors',
         zone === 'answer'
-          ? 'bg-[#EFF6FF] text-[#0038A8] border-2 border-[#0038A8] border-b-4'
-          : 'bg-white text-slate-800 border-2 border-[#E2E8F0] border-b-4 hover:border-slate-300 hover:bg-[#F8FAFC]',
+          ? 'bg-[#EAF1FF] text-[#0038A8] border-2 border-[#0038A8] border-b-4'
+          : 'bg-white text-slate-800 border-2 border-[#E7E0CC] border-b-4 hover:border-slate-300 hover:bg-[#FFFDF6]',
         isDragging && 'opacity-35',
         disabled && 'cursor-default opacity-80',
       )}
@@ -97,7 +97,7 @@ function DroppableContainer({
       ref={setNodeRef}
       className={cn(
         className,
-        isOver && 'border-[#0038A8] bg-[#EFF6FF]/60 ring-2 ring-[#0038A8]/20',
+        isOver && 'border-[#0038A8] bg-[#EAF1FF]/60 ring-2 ring-[#0038A8]/20',
       )}
     >
       {children}
@@ -286,7 +286,7 @@ export function WordBlockAssembler({
 
           <DroppableContainer
             id="answer-zone"
-            className="min-h-[84px] rounded-3xl border-2 border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-3.5 transition-colors flex flex-wrap items-center gap-2.5"
+            className="min-h-[84px] rounded-3xl border-2 border-dashed border-[#CBD5E1] bg-[#FFFDF6] p-3.5 transition-colors flex flex-wrap items-center gap-2.5"
           >
             <SortableContext
               items={answerItems.map((i) => i.uid)}
@@ -318,7 +318,7 @@ export function WordBlockAssembler({
           </span>
           <DroppableContainer
             id="bank-zone"
-            className="min-h-[76px] rounded-3xl border-2 border-[#E2E8F0] bg-white p-3.5 flex flex-wrap items-center gap-2.5"
+            className="min-h-[76px] rounded-3xl border-2 border-[#E7E0CC] bg-white p-3.5 flex flex-wrap items-center gap-2.5"
           >
             <SortableContext
               items={bankItems.map((i) => i.uid)}

@@ -20,7 +20,7 @@ export function SentenceBuilderStep({
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <span className="inline-block rounded-full border-2 border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-heading font-extrabold uppercase tracking-wider text-[#0038A8]">
+        <span className="inline-block rounded-full border-2 border-[#E7E0CC] bg-[#FFFDF6] px-3 py-1 text-xs font-heading font-extrabold uppercase tracking-wider text-[#0038A8]">
           Susun Kalimat · Drag & Drop
         </span>
         <h2 className="font-heading text-2xl font-extrabold text-slate-900 sm:text-3xl">

@@ -1,5 +1,5 @@
-import { Sparkles } from 'lucide-react';
 import type { IntroCardPayload } from '@/data/types';
+import { Mascot } from '@/components/Mascot';
 import { AudioSpeaker } from '@/components/AudioSpeaker';
 import { SpeakableSentence } from '@/components/SpeakableSentence';
 import { Card } from '@/components/ui/card';
@@ -11,12 +11,14 @@ interface IntroCardStepProps {
 export function IntroCardStep({ payload }: IntroCardStepProps) {
   return (
     <div className="space-y-5">
-      <div className="inline-flex items-center gap-2 rounded-full border-2 border-[#0038A8]/20 bg-[#EFF6FF] px-3.5 py-1 text-xs font-heading font-extrabold uppercase tracking-wider text-[#0038A8]">
-        <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
-        Kosakata & Bunyi Baru
+      <div className="flex items-end justify-between gap-3">
+        <div className="inline-flex items-center rounded-full border-2 border-[#0038A8]/20 bg-[#EAF1FF] px-3.5 py-1 font-heading text-sm font-extrabold text-[#0038A8]">
+          Kosakata & Bunyi Baru
+        </div>
+        <Mascot who="juan" mood="happy" size={56} interactive />
       </div>
 
-      <Card className="p-5 sm:p-8 bg-white">
+      <Card className="pat-banig-ink bg-white p-5 sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1.5">
             <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 break-words">
@@ -38,18 +40,18 @@ export function IntroCardStep({ payload }: IntroCardStepProps) {
           />
         </div>
 
-        <div className="mt-5 rounded-2xl border-2 border-[#E2E8F0] bg-[#F8FAFC] p-4 text-sm text-slate-700 space-y-1.5">
+        <div className="mt-5 rounded-2xl border-2 border-[#E7E0CC] bg-[#FFFDF6] p-4 text-sm text-slate-700 space-y-1.5">
           <p className="font-semibold text-slate-900">Cara Baca:</p>
           <p>{payload.phoneticHint}</p>
           {payload.cognateNote && (
             <p className="pt-1 text-[#0038A8] font-medium">
-              💡 Jembatan Nusantara: {payload.cognateNote}
+              Jembatan Nusantara: {payload.cognateNote}
             </p>
           )}
         </div>
 
         {/* Contoh Kalimat Interaktif */}
-        <div className="mt-6 border-t-2 border-[#E2E8F0] pt-5">
+        <div className="mt-6 border-t-2 border-[#E7E0CC] pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
               Contoh Kalimat (klik tiap kata untuk arti & suara)

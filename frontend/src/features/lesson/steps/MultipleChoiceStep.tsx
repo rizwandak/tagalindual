@@ -24,7 +24,7 @@ export function MultipleChoiceStep({
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <span className="inline-block rounded-full border-2 border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-heading font-extrabold uppercase tracking-wider text-[#0038A8]">
+        <span className="inline-block rounded-full border-2 border-[#E7E0CC] bg-[#FFFDF6] px-3 py-1 text-xs font-heading font-extrabold uppercase tracking-wider text-[#0038A8]">
           Pilihan Ganda Audio & Teks
         </span>
         <h2 className="font-heading text-2xl font-extrabold text-slate-900 sm:text-3xl">
@@ -69,8 +69,8 @@ export function MultipleChoiceStep({
               className={cn(
                 'min-h-[64px] flex items-center justify-between gap-3 rounded-2xl border-2 border-b-4 p-4 text-left transition-all cursor-pointer select-none',
                 isSelected
-                  ? 'border-[#0038A8] bg-[#EFF6FF] text-[#0038A8]'
-                  : 'border-[#E2E8F0] bg-white text-slate-800 hover:border-slate-300 hover:bg-[#F8FAFC]',
+                  ? 'border-[#0038A8] bg-[#EAF1FF] text-[#0038A8]'
+                  : 'border-[#E7E0CC] bg-white text-slate-800 hover:border-slate-300 hover:bg-[#FFFDF6]',
                 disabled && 'cursor-default',
               )}
             >
@@ -80,7 +80,7 @@ export function MultipleChoiceStep({
                     'flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl border-2 font-heading text-xs sm:text-sm font-extrabold mt-0.5 sm:mt-0',
                     isSelected
                       ? 'border-[#0038A8] bg-[#0038A8] text-white'
-                      : 'border-[#E2E8F0] bg-[#F8FAFC] text-slate-500',
+                      : 'border-[#E7E0CC] bg-[#FFFDF6] text-slate-500',
                   )}
                 >
                   {badgeLetter}

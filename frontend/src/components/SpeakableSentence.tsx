@@ -44,7 +44,7 @@ export function SpeakableSentence({ tokens, size = 'lg', className }: SpeakableS
                     speakTagalog(tok.pronunciation || cleanWord, 'normal');
                   }}
                   className={cn(
-                    'group inline-flex items-center gap-1 rounded-xl border-b-2 border-dashed border-[#0038A8]/50 px-1.5 py-1 font-heading font-bold text-slate-900 transition-colors hover:border-[#0038A8] hover:bg-[#EFF6FF] hover:text-[#0038A8] cursor-pointer',
+                    'group inline-flex items-center gap-1 rounded-xl border-b-2 border-dashed border-[#0038A8]/50 px-1.5 py-1 font-heading font-bold text-slate-900 transition-colors hover:border-[#0038A8] hover:bg-[#EAF1FF] hover:text-[#0038A8] cursor-pointer',
                     size === 'lg' ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg',
                   )}
                 >

@@ -57,8 +57,8 @@ function DraggableTagalogCard({
       className={cn(
         'w-full min-h-[58px] flex items-center justify-between gap-2 rounded-2xl border-2 border-b-4 px-4 py-3 text-left font-heading font-bold transition-all select-none touch-none cursor-grab active:cursor-grabbing',
         isSelected
-          ? 'border-[#0038A8] bg-[#EFF6FF] text-[#0038A8]'
-          : 'border-[#E2E8F0] bg-white text-slate-900 hover:border-slate-300 hover:bg-[#F8FAFC]',
+          ? 'border-[#0038A8] bg-[#EAF1FF] text-[#0038A8]'
+          : 'border-[#E7E0CC] bg-white text-slate-900 hover:border-slate-300 hover:bg-[#FFFDF6]',
         isDragging && 'opacity-30',
       )}
     >
@@ -108,10 +108,10 @@ function DroppableIndonesianSlot({
         matchedTagalog
           ? 'border-[#16A34A] border-b-4 bg-[#F0FDF4]'
           : isOver
-            ? 'border-[#0038A8] border-dashed bg-[#EFF6FF] scale-[1.02] ring-2 ring-[#0038A8]/25'
+            ? 'border-[#0038A8] border-dashed bg-[#EAF1FF] scale-[1.02] ring-2 ring-[#0038A8]/25'
             : canTapMatch
-              ? 'border-[#0038A8]/50 border-dashed bg-[#F8FAFC] hover:bg-[#EFF6FF] cursor-pointer'
-              : 'border-[#CBD5E1] border-dashed bg-[#F8FAFC]',
+              ? 'border-[#0038A8]/50 border-dashed bg-[#FFFDF6] hover:bg-[#EAF1FF] cursor-pointer'
+              : 'border-[#CBD5E1] border-dashed bg-[#FFFDF6]',
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -211,7 +211,7 @@ export function MatchDropStep({ payload, disabled, onAllMatchedChange }: MatchDr
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <span className="inline-block rounded-full border-2 border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-heading font-extrabold uppercase tracking-wider text-[#0038A8]">
+        <span className="inline-block rounded-full border-2 border-[#E7E0CC] bg-[#FFFDF6] px-3 py-1 text-xs font-heading font-extrabold uppercase tracking-wider text-[#0038A8]">
           Match & Drop · Snap Magnetik
         </span>
         <h2 className="font-heading text-2xl font-extrabold text-slate-900 sm:text-3xl">

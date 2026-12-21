@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'framer-motion';
 import gsap from 'gsap';
 import confetti from 'canvas-confetti';
-import { Flame, Heart, HeartCrack, RefreshCw, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Flame, Heart, RefreshCw, RotateCcw, Star, X } from 'lucide-react';
 import type { CompleteLessonResult, CurriculumLesson, CurriculumQuestion } from '@/data/types';
 import {
   useCompleteLessonMutation,
@@ -11,7 +11,8 @@ import {
   useRefillHeartsMutation,
   useUserStatsQuery,
 } from '@/api/queries';
-import { playClickSfx, playComboSfx, playWrongSfx } from '@/audio/sfx';
+import { playClickSfx, playComboSfx, playRefillSfx, playWrongSfx } from '@/audio/sfx';
+import { Mascot } from '@/components/Mascot';
 import { stopSpeech } from '@/audio/speech';
 import { Button } from '@/components/ui/button';
 import {
@@ -38,13 +39,7 @@ interface QueuedStep {
   isRetry: boolean;
 }
 
-const CHEER_WORDS = [
-  'Magaling! 🌟',
-  'Ang galing! 🔥',
-  'Tama! Tepat! ✨',
-  'Mahusay! 🏆',
-  'Tuloy-tuloy! 🚀',
-];
+const CHEER_WORDS = ['Magaling!', 'Ang galing!', 'Tama! Tepat!', 'Mahusay!', 'Tuloy-tuloy!'];
 
 function normalizeWords(words: string[]): string {
   return words
@@ -246,7 +241,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
       setMaxCombo((m) => Math.max(m, nextCombo));
       playComboSfx(nextCombo);
 
-      const cheer = CHEER_WORDS[(stepIndex + nextCombo) % CHEER_WORDS.length] ?? 'Magaling! 🌟';
+      const cheer = CHEER_WORDS[(stepIndex + nextCombo) % CHEER_WORDS.length] ?? 'Magaling!';
       setCheerToast(nextCombo >= 2 ? `${cheer} · ${nextCombo}x COMBO!` : cheer);
 
       // Mini-confetti semarak setiap jawaban benar (ekstra meriah saat combo >= 3!)
@@ -289,9 +284,9 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#F8FAFC] via-white to-[#EFF6FF]/40 pb-36">
+    <div className="pat-doodle min-h-screen pb-36">
       {/* Top Lesson Bar: Responsive Mobile & Desktop */}
-      <div className="sticky top-0 z-30 border-b-2 border-[#E2E8F0] bg-white/95 backdrop-blur-md">
+      <div className="glass sticky top-0 z-30">
         <div className="mx-auto flex max-w-3xl items-center gap-2.5 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5">
           <button
             type="button"
@@ -300,17 +295,20 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
               setExitOpen(true);
             }}
             aria-label="Keluar dari lesson"
-            className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#E2E8F0] text-slate-500 hover:border-[#CE1126] hover:bg-[#FEF2F2] hover:text-[#CE1126] transition-colors cursor-pointer"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#E7E0CC] bg-white text-slate-500 hover:border-[#CE1126] hover:bg-[#FEF2F2] hover:text-[#CE1126] transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
 
-          {/* Progress Bar Berkilau */}
-          <div className="relative h-4 flex-1 overflow-hidden rounded-full border-2 border-[#E2E8F0] bg-[#F1F5F9]">
+          {/* Progress bar bersegmen (HUD) */}
+          <div
+            className="seg-track relative h-4 flex-1 overflow-hidden rounded-full border-2 border-[#E7E0CC] bg-[#EDE6D2]"
+            style={{ ['--seg-gap' as string]: '#F4EEDC' }}
+          >
             <div
               ref={progressFillRef}
-              className={`h-full rounded-full relative transition-colors ${
-                combo >= 3 ? 'bg-gradient-to-r from-[#0038A8] via-[#16A34A] to-[#F59E0B]' : 'bg-[#0038A8]'
+              className={`relative h-full rounded-full transition-colors ${
+                combo >= 3 ? 'bg-[#FCD116]' : 'bg-[#0038A8]'
               }`}
               style={{ width: '8%' }}
             >
@@ -359,7 +357,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
             exit={{ opacity: 0, y: -12 }}
             className="mx-auto mt-3 flex w-fit items-center gap-2 rounded-full border-2 border-[#16A34A] bg-[#F0FDF4] px-4 py-1.5 font-heading text-xs sm:text-sm font-extrabold text-[#15803D] shadow-md"
           >
-            <Sparkles className="h-4 w-4 text-[#F59E0B]" />
+            <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" />
             <span>{cheerToast}</span>
           </motion.div>
         )}
@@ -368,7 +366,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
       {/* Konten Langkah Kuis */}
       <main className="mx-auto max-w-3xl px-3.5 pt-5 sm:px-6 sm:pt-8">
         {currentQueued.isRetry && (
-          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-[#F59E0B]/40 bg-[#FFFBEB] px-3 py-1 font-heading text-xs font-extrabold text-amber-800">
+          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-[#F59E0B]/40 bg-[#FFF6D6] px-3 py-1 font-heading text-xs font-extrabold text-amber-800">
             <RotateCcw className="h-3.5 w-3.5" />
             Tantangan Pengulangan — Perbaiki Jawaban Sebelumnya!
           </div>
@@ -434,7 +432,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
       {/* Bottom Action Bar */}
       {!feedback && (
         <div
-          className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#E2E8F0] bg-white/95 backdrop-blur-md px-3.5 pt-3.5 pb-4 sm:px-6 sm:py-4"
+          className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#E7E0CC] bg-[#FFFDF6] px-3.5 pt-3.5 pb-4 sm:px-6 sm:py-4"
           style={{ paddingBottom: 'max(0.9rem, env(safe-area-inset-bottom))' }}
         >
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
@@ -497,10 +495,8 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
       <Dialog open={outOfHearts}>
         <DialogContent hideClose>
           <div className="flex flex-col items-center text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-3xl border-2 border-[#CE1126]/30 bg-[#FEF2F2] text-[#CE1126]">
-              <HeartCrack className="h-9 w-9" />
-            </div>
-            <DialogTitle className="mt-4 font-heading text-2xl font-extrabold text-slate-900">
+            <Mascot who="juan" mood="sad" size={96} />
+            <DialogTitle className="mt-2 font-heading text-2xl font-extrabold text-slate-900">
               Nyawa Habis!
             </DialogTitle>
             <DialogDescription className="mt-2 text-sm text-slate-600">
@@ -514,7 +510,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
                 size="lg"
                 disabled={refillHeartsMutation.isPending}
                 onClick={() => {
-                  playClickSfx();
+                  playRefillSfx();
                   refillHeartsMutation.mutate();
                 }}
                 className="w-full"

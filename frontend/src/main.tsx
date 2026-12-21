@@ -4,9 +4,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { router } from './router';
 import { registerPwaServiceWorker } from './lib/pwa';
+import { installUiSounds, playSwooshSfx } from './audio/sfx';
 import './index.css';
 
 registerPwaServiceWorker();
+installUiSounds();
+
+let firstResolve = true;
+router.subscribe('onResolved', () => {
+  if (firstResolve) {
+    firstResolve = false;
+    return;
+  }
+  playSwooshSfx();
+});
 
 const queryClient = new QueryClient({
   defaultOptions: {
