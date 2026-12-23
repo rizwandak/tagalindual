@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
-import { repository } from '../db/repository';
-import { CURRICULUM_UNITS } from '../data/curriculum';
-import type { CurriculumUnitSummary, LessonStatus } from '../data/types';
-import { resolveUserId } from '../lib/user';
+import { repository } from '../db/repository.js';
+import { CURRICULUM_UNITS } from '../data/curriculum.js';
+import type { CurriculumUnitSummary, LessonStatus } from '../data/types.js';
+import { resolveUserId } from '../lib/user.js';
 
 export const curriculumRoutes = new Hono();
 

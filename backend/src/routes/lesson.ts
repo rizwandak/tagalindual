@@ -1,9 +1,9 @@
 import { Hono } from 'hono';
-import { repository } from '../db/repository';
-import { findLessonById, getOrderedLessons } from '../data/curriculum';
-import { MAX_HEARTS, resolveUserId } from '../lib/user';
-import { computeUpdatedStreakOnComplete, getTodayIsoDate } from '../lib/streak';
-import type { CompleteLessonResult, CurriculumLesson } from '../data/types';
+import { repository } from '../db/repository.js';
+import { findLessonById, getOrderedLessons } from '../data/curriculum.js';
+import { MAX_HEARTS, resolveUserId } from '../lib/user.js';
+import { computeUpdatedStreakOnComplete, getTodayIsoDate } from '../lib/streak.js';
+import type { CompleteLessonResult, CurriculumLesson } from '../data/types.js';
 
 export const lessonRoutes = new Hono();
 

@@ -7,7 +7,7 @@ import {
   jsonb,
   primaryKey,
 } from 'drizzle-orm/pg-core';
-import type { QuestionPayload, QuestionType, UnitGuidebook } from '../data/types';
+import type { QuestionPayload, QuestionType, UnitGuidebook } from '../data/types.js';
 
 export const users = pgTable('users', {
   id: text('id').primaryKey(),

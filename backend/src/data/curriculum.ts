@@ -1,9 +1,9 @@
-import type { CurriculumUnit } from './types';
-import { ADVANCED_UNITS_PART_1 } from './curriculum_advanced_1';
-import { ADVANCED_UNITS_PART_2 } from './curriculum_advanced_2';
-import { EXTRA_LESSONS_BY_UNIT, EXTRA_VOCAB_BY_UNIT } from './curriculum_reviews';
-import { THEMATIC_UNITS_PART_1 } from './curriculum_thematic_1';
-import { THEMATIC_UNITS_PART_2 } from './curriculum_thematic_2';
+import type { CurriculumUnit } from './types.js';
+import { ADVANCED_UNITS_PART_1 } from './curriculum_advanced_1.js';
+import { ADVANCED_UNITS_PART_2 } from './curriculum_advanced_2.js';
+import { EXTRA_LESSONS_BY_UNIT, EXTRA_VOCAB_BY_UNIT } from './curriculum_reviews.js';
+import { THEMATIC_UNITS_PART_1 } from './curriculum_thematic_1.js';
+import { THEMATIC_UNITS_PART_2 } from './curriculum_thematic_2.js';
 
 const BASE_CURRICULUM_UNITS: CurriculumUnit[] = [
   // =========================================================================

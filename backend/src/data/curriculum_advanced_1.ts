@@ -1,4 +1,4 @@
-import type { CurriculumUnit } from './types';
+import type { CurriculumUnit } from './types.js';
 
 export const ADVANCED_UNITS_PART_1: CurriculumUnit[] = [
   // =========================================================================

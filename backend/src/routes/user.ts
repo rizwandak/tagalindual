@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
-import { repository } from '../db/repository';
-import { MAX_HEARTS, normalizeUserId, resolveUserId } from '../lib/user';
-import { computeEffectiveStreak, getTodayIsoDate } from '../lib/streak';
-import type { UserStats } from '../data/types';
+import { repository } from '../db/repository.js';
+import { MAX_HEARTS, normalizeUserId, resolveUserId } from '../lib/user.js';
+import { computeEffectiveStreak, getTodayIsoDate } from '../lib/streak.js';
+import type { UserStats } from '../data/types.js';
 
 export const userRoutes = new Hono();
 

@@ -1,9 +1,9 @@
 import { asc, and, eq } from 'drizzle-orm';
-import { getDb } from './client';
-import { getSupabaseClient, hasDatabaseUrl } from './supabase';
-import { lessons, questions, units, userProgress, users } from './schema';
-import { MAX_HEARTS } from '../lib/user';
-import type { QuestionPayload, QuestionType, UnitGuidebook } from '../data/types';
+import { getDb } from './client.js';
+import { getSupabaseClient, hasDatabaseUrl } from './supabase.js';
+import { lessons, questions, units, userProgress, users } from './schema.js';
+import { MAX_HEARTS } from '../lib/user.js';
+import type { QuestionPayload, QuestionType, UnitGuidebook } from '../data/types.js';
 
 export interface DbUserRow {
   id: string;

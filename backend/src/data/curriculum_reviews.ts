@@ -1,4 +1,4 @@
-import type { CurriculumLesson, GuidebookVocabItem } from './types';
+import type { CurriculumLesson, GuidebookVocabItem } from './types.js';
 
 /**
  * Evaluasi Rekap Kumulatif (Spiral Review) + Sub-lesson pengayaan untuk Unit 1 s/d Unit 8

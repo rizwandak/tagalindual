@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 import { eq } from 'drizzle-orm';
-import type { Database } from '../db/client';
-import { users } from '../db/schema';
+import type { Database } from '../db/client.js';
+import { users } from '../db/schema.js';
 
 export const MAX_HEARTS = 5;
 

@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
-import * as schema from './schema';
-import { CURRICULUM_UNITS } from '../data/curriculum';
+import * as schema from './schema.js';
+import { CURRICULUM_UNITS } from '../data/curriculum.js';
 
 async function seed() {
   const url = process.env.DATABASE_URL;

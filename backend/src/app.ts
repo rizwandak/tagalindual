@@ -1,10 +1,10 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { curriculumRoutes } from './routes/curriculum';
-import { lessonRoutes } from './routes/lesson';
-import { userRoutes } from './routes/user';
-import { ttsRoutes } from './routes/tts';
-import { repository } from './db/repository';
+import { curriculumRoutes } from './routes/curriculum.js';
+import { lessonRoutes } from './routes/lesson.js';
+import { userRoutes } from './routes/user.js';
+import { ttsRoutes } from './routes/tts.js';
+import { repository } from './db/repository.js';
 
 export const app = new Hono();
 

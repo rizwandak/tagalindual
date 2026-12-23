@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { CURRICULUM_UNITS } from '../data/curriculum';
+import { CURRICULUM_UNITS } from '../data/curriculum.js';
 
 function esc(str: string): string {
   return `'${str.replace(/'/g, "''")}'`;
